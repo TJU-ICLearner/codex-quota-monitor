@@ -24,6 +24,7 @@ class Page(HTMLParser):
         self.ids = set()
         self.styles = []
         self.scripts = []
+        self.visible_text = []
         self.payload = None
         self._content = None
         self.feed(document)
@@ -43,6 +44,8 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self._content is not None:
             self._content.append(data)
+        else:
+            self.visible_text.append(data)
 
     def handle_endtag(self, tag):
         if self._content is None:
@@ -102,21 +105,51 @@ class HtmlGeneratorsTests(unittest.TestCase):
     def assertOfflineGuide(self, document):
         self.assertLess(len(document.encode("utf-8")), 150_000)
         self.assertNotRegex(document, r"\bcqm-[0-9a-f]{6,}\b")
-        page = self.assertStandalonePage(document)
-        frames = [attrs for tag, attrs in page.tags if tag == "iframe"]
-        self.assertEqual(len(frames), 1)
-        self.assertEqual(frames[0]["id"], "preview-frame")
-        preview = self.assertStandalonePage(frames[0]["srcdoc"])
-        self.assertIsNone(preview.payload["api_url"])
-        self.assertTrue({"weekly-used", "member-health", "member-limit-kpi", "residual", "member-rows"} <= preview.ids)
-        return page, preview
+        self.assertNotIn("API_TOKEN", document)
+        return self.assertStandalonePage(document)
 
     def test_intro_is_an_offline_orca_compatible_html5_page(self):
-        page, preview = self.assertOfflineGuide(render_intro_html())
-        self.assertTrue(preview.payload["summary"]["is_demo"])
-        self.assertEqual(len(preview.payload["summary"]["devices"]), 4)
+        page = self.assertOfflineGuide(render_intro_html())
+        self.assertEqual(len(page.payload["simulator"]), 4)
         self.assertTrue({"sim-official", "sim-limit", "sim-k", "sim-members", "architecture-svg-title",
                          "guide-macos", "guide-linux", "guide-windows", "guide-cli"} <= page.ids)
+
+    def test_guide_is_complete_without_neighbor_files_or_embedded_documents(self):
+        document = render_intro_html()
+        page = self.assertOfflineGuide(document)
+        for tag, attrs in page.tags:
+            self.assertNotEqual(tag, "iframe")
+            self.assertNotIn("srcdoc", attrs)
+            if "href" in attrs:
+                link = attrs["href"]
+                self.assertTrue(link.startswith(("#", "https://")), link)
+                if link.startswith("#"):
+                    self.assertIn(link[1:], page.ids)
+            if "src" in attrs:
+                self.assertTrue(attrs["src"].startswith("data:"), attrs["src"])
+        for filename in ("dashboard.sample.html", "README.md", "DEPLOY.md", "intro.html"):
+            self.assertNotIn(filename, document)
+        self.assertTrue({"principles", "redline", "onboarding", "reference", "faq",
+                         "preview-dashboard", "preview-donut-title", "preview-members"} <= page.ids)
+
+        text = " ".join(page.visible_text)
+        for copy in (
+            "监控原理", "25% 红线", "模拟器", "使用规则", "系统架构图", "参考网页样例", "成员常见问题",
+            "Windows", "macOS", "Linux", "setup-windows.bat", "-Uninstall -RemoveConfig",
+            "setup-macos-linux.sh --uninstall", "Cloudflare Workers + KV", "5.0%", "78.0%",
+            "日均可用", "按当前节奏预计达 25.5%", "告警与校准动态",
+        ):
+            self.assertIn(copy, text if copy != "系统架构图" else document)
+        members = [attrs["data-member-status"] for tag, attrs in page.tags
+                   if tag == "article" and attrs.get("class") == "cqm-preview-member"]
+        self.assertEqual(members, ["exceeded", "approaching", "pace", "ok"])
+        rails = [attrs["aria-label"] for tag, attrs in page.tags
+                 if tag == "div" and attrs.get("class") == "cqm-member-track"]
+        self.assertEqual(rails, [f"{usage} 已用，25% 红线" for usage in ("27.4%", "22.6%", "16.4%", "6.6%")])
+        self.assertEqual(sum("cqm-preview-kpi" in attrs.get("class", "").split()
+                             for _, attrs in page.tags), 4)
+        for row in build_demo_summary()["devices"]:
+            self.assertIn(row["member_name"], text)
 
     def test_dashboard_escapes_embedded_json_and_custom_title(self):
         payload = "</script><img src=x onerror=1>"
@@ -242,7 +275,7 @@ class HtmlGeneratorsTests(unittest.TestCase):
 
     def test_intro_teaches_member_commands_and_has_red_line_simulator(self):
         document = render_intro_html()
-        page, preview = self.assertOfflineGuide(document)
+        page = self.assertOfflineGuide(document)
         self.assertIn("一台设备对应一名成员", document)
         self.assertIn("一键复制群播报", document)
         self.assertIn("report --brief --member-limit 25", document)
@@ -250,28 +283,25 @@ class HtmlGeneratorsTests(unittest.TestCase):
         self.assertIn("--member-name &quot;陈工-Win工作站&quot;", document)
         self.assertIn("memberTrack(plan, maxUsed)", page.scripts[-1])
         self.assertEqual(
-            [member["member_name"] for member in preview.payload["summary"]["devices"]],
+            [member["member_name"] for member in page.payload["simulator"]],
             [member["member_name"] for member in build_demo_summary()["devices"]],
         )
 
     def test_guide_onboarding_sections_and_disclosure_controls(self):
         document = render_intro_html()
-        page, preview = self.assertOfflineGuide(document)
+        page = self.assertOfflineGuide(document)
         self.assertIn("Codex 成员周额度监控 · 使用手册", document)
         self.assertIn("访问口令请向管理员获取", document)
         links = {attrs.get("href") for tag, attrs in page.tags if tag == "a"}
         self.assertTrue({"#principles", "#redline", "#onboarding", "#reference", "#faq"} <= links)
         disclosures = [attrs for tag, attrs in page.tags if tag == "details"]
-        self.assertEqual(len(disclosures), 5)
+        self.assertEqual(sum(attrs.get("class") == "cqm-panel" for attrs in disclosures), 5)
         self.assertTrue(all("open" not in attrs for attrs in disclosures))
         self.assertIn(r"installers\setup-windows.bat", document)
         self.assertIn("winget install Python.Python.3.12", document)
         self.assertIn("setup-macos-linux.sh --uninstall", document)
         self.assertIn("-Uninstall -RemoveConfig", document)
         self.assertIn("0600", document)
-        self.assertEqual(preview.payload["summary"]["account"]["residual_quota_points"], 5.0)
-        self.assertEqual([row["quota_points_used"] for row in preview.payload["summary"]["devices"]],
-                         [27.4, 22.6, 16.4, 6.6])
 
     def test_api_only_dashboard_starts_without_sample_metrics(self):
         page = self.assertStandalonePage(render_dashboard_html(api_url="/api/summary"))
@@ -284,19 +314,24 @@ class HtmlGeneratorsTests(unittest.TestCase):
         summary["is_demo"] = False
         summary["account"]["secondary_used_percent"] = 43.7
         summary["account"]["account_fingerprints"] = ["sha256:example-private"]
-        summary["devices"][0]["display_name"] = "</script><img src=x onerror=1>"
         summary["devices"][0]["member_name"] = "' onload='alert(1)"
+        summary["devices"][1].pop("member_name")
+        summary["devices"][1]["display_name"] = "</script><img src=x onerror=1>"
         summary["token"] = "cqm-" + "a1b2c3"
+        summary["API_TOKEN"] = "private-token-value"
         document = render_intro_html(summary)
-        _, preview = self.assertOfflineGuide(document)
-        current = preview.payload["summary"]
+        page = self.assertOfflineGuide(document)
+        visible = " ".join(page.visible_text)
         self.assertNotIn("sha256:example-private", document)
         self.assertNotIn(summary["token"], document)
+        self.assertNotIn(summary["API_TOKEN"], document)
         self.assertNotIn("</script><img", document.lower())
-        self.assertFalse(current["is_demo"])
-        self.assertEqual(current["account"]["secondary_used_percent"], 43.7)
-        self.assertEqual(current["devices"][0]["display_name"], summary["devices"][0]["display_name"])
-        self.assertEqual(current["devices"][0]["member_name"], summary["devices"][0]["member_name"])
+        self.assertTrue(all(not any(attr.startswith("on") for attr in attrs) for _, attrs in page.tags))
+        self.assertNotIn("img", [tag for tag, _ in page.tags])
+        self.assertIn("离线汇总快照", visible)
+        self.assertIn("43.7%", visible)
+        self.assertIn(summary["devices"][0]["member_name"], visible)
+        self.assertIn(summary["devices"][1]["display_name"], visible)
 
     def test_writers_create_utf8_html_at_the_requested_paths(self):
         with tempfile.TemporaryDirectory() as directory:

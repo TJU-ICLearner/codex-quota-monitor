@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, ROUND_HALF_UP
 from html import escape
+from math import isfinite
 from pathlib import Path
 
-from .dashboard import _DASHBOARD_SHARED_JS, _html_document, _write_html, build_demo_summary, render_dashboard_html
+from .dashboard import _DASHBOARD_SHARED_JS, _html_document, _write_html, build_demo_summary
 
 
 _TITLE = "Codex 成员周额度监控 · 使用手册"
@@ -177,7 +179,86 @@ _INTRO_CSS = """
 }
 .cqm-window-dots { display: flex; gap: 4px; }
 .cqm-window-dots i { width: 6px; height: 6px; background: var(--cqm-muted); opacity: .5; border-radius: 50%; }
-.cqm-preview-frame { display: block; width: 100%; height: 1450px; border: 0; background: var(--cqm-canvas); }
+.cqm-preview {
+  padding: clamp(12px, 2.5vw, 28px); background:
+  radial-gradient(ellipse 90% 300px at 50% -100px,var(--cqm-aura),transparent 72%),var(--cqm-canvas);
+}
+.cqm-preview-header, .cqm-preview-identity, .cqm-preview-metrics, .cqm-preview-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-width: 0;
+}
+.cqm-preview-header { justify-content: space-between; margin-bottom: 12px; gap: 9px 14px; }
+.cqm-preview-header h3 { font-size: clamp(17px, 2vw, 23px); }
+.cqm-preview-header p { font-size: 12px; color: var(--cqm-muted); }
+.cqm-preview .cqm-panel { padding: 12px; }
+.cqm-preview-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.cqm-preview-kpi h4 { margin: 0; color: var(--cqm-muted); font-size: 12px; }
+.cqm-preview-kpi strong { display: block; margin-block: 4px; font-size: clamp(21px,3vw,30px); letter-spacing: -.04em; line-height: 1.2; }
+.cqm-preview-kpi .cqm-preview-health { color: var(--cqm-status-color); font-size: clamp(13px,2vw,18px); }
+.cqm-preview-kpi p, .cqm-preview-calibration { font-size: 11.5px; color: var(--cqm-muted); }
+.cqm-preview-kpi .cqm-bar { height: 8px; margin-bottom: 5px; border-radius: 999px; }
+.cqm-preview-group, .cqm-preview-secondary, .cqm-preview-drawer { margin-top: 10px; }
+.cqm-preview-group > h4, .cqm-preview-secondary h4 { margin: 0 0 8px; font-size: 14px; }
+.cqm-preview-rows { display: grid; gap: 6px; }
+.cqm-preview-member {
+  padding: 10px 12px; border-radius: 13px; border: 1px solid var(--cqm-line); min-width: 0;
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px 8px;
+}
+.cqm-preview-member[data-member-status="exceeded"] {
+  border-color: transparent;
+  background: linear-gradient(light-dark(#fff7f7,#211b27),light-dark(#fff7f7,#211b27)) padding-box,
+    linear-gradient(105deg,rgba(239,68,68,.54),rgba(239,68,68,.1)) border-box;
+}
+.cqm-preview-member[data-member-status="approaching"] {
+  border-color: color-mix(in srgb,#f97316 22%,var(--cqm-line));
+  background: linear-gradient(105deg,color-mix(in srgb,#f97316 6%,var(--cqm-surface)),transparent 80%);
+}
+.cqm-preview-identity { flex-wrap: nowrap; }
+.cqm-preview-avatar {
+  flex: 0 0 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb,var(--cqm-status-color) 13%,var(--cqm-neutral)); color: var(--cqm-status-color);
+  font-weight: 740;
+}
+.cqm-preview-identity h5 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.cqm-preview-os { background: var(--cqm-neutral); color: var(--cqm-muted); }
+.cqm-preview-value { text-align: right; white-space: nowrap; font-size: 11px; color: var(--cqm-muted); }
+.cqm-preview-value strong { margin-inline-end: 3px; font-size: 22px; line-height: 1; color: var(--cqm-status-color); }
+.cqm-preview-member .cqm-member-track { grid-column: 1 / -1; padding-bottom: 13px; }
+.cqm-preview-member .cqm-red-marker { inset-block-end: 11px; }
+.cqm-preview-scale {
+  position: absolute; inset: auto 0 0; font-size: 9px; line-height: 1.2; color: var(--cqm-muted);
+}
+.cqm-preview-scale span:nth-child(2) { position: absolute; left: clamp(35px,var(--cqm-red-position),calc(100% - 35px)); transform: translateX(-50%); }
+.cqm-preview-scale span:last-child { float: right; }
+.cqm-preview-meta { grid-column: 1 / -1; font-size: 11.5px; color: var(--cqm-muted); gap: 2px 5px; }
+.cqm-preview-meta span:not(:last-child)::after { content: " ·"; margin-inline-start: 4px; }
+.cqm-preview-meta .cqm-preview-pace { color: var(--cqm-amber); }
+.cqm-preview-secondary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.cqm-preview-breakdown { display: grid; grid-template-columns: minmax(68px,116px) minmax(0,1fr); align-items: center; gap: 5px; }
+.cqm-preview-breakdown svg { display: block; width: 100%; }
+.cqm-preview-donut-total { fill: var(--cqm-ink); font-size: 16px; font-weight: 740; letter-spacing: -.5px; }
+.cqm-preview-donut-label { fill: var(--cqm-muted); font-size: 5px; }
+.cqm-preview-legend, .cqm-preview-alerts { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; font-size: 11px; }
+.cqm-preview-legend li, .cqm-preview-alerts li {
+  display: flex; align-items: baseline; gap: 5px; padding: 4px 6px; min-width: 0;
+  overflow-wrap: anywhere; border-radius: 7px; background: var(--cqm-neutral);
+}
+.cqm-preview-legend strong { margin-inline-start: auto; white-space: nowrap; }
+.cqm-preview-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; align-self: center; }
+.cqm-preview-alerts [data-level="critical"] { color: var(--cqm-crimson); }
+.cqm-preview-alerts [data-level="warning"] { color: var(--cqm-amber); }
+.cqm-preview-alerts strong { white-space: nowrap; }
+.cqm-preview-calibration { margin-top: 8px; }
+.cqm-preview-drawer summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.cqm-preview-table { width: 100%; border-collapse: collapse; margin-top: 7px; text-align: left; font-size: 11.5px; }
+.cqm-preview-table :is(th,td) { padding: 5px; border-bottom: 1px solid var(--cqm-line); white-space: nowrap; }
+@media (max-width: 670px) {
+  .cqm-preview-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cqm-preview-secondary { grid-template-columns: minmax(0,1fr); }
+  .cqm-preview-member { padding: 7px 8px; }
+  .cqm-preview-identity h5 { flex-basis: 100%; }
+  .cqm-preview-header .cqm-brand { white-space: normal; }
+  .cqm-preview-value small { display: block; }
+}
 .cqm-faq { display: grid; gap: 7px; }
 .cqm-intro .cqm-faq details { padding: 0 13px; }
 .cqm-faq details[open] { padding-bottom: 12px; }
@@ -345,7 +426,7 @@ _INTRO_BODY = """
         <label class="cqm-slider" for="sim-limit"><span>单成员红线 (%)</span><input id="sim-limit" type="range" min="5" max="100" step="1" value="25"><output for="sim-limit" id="sim-limit-value">25%</output></label>
         <label class="cqm-slider" for="sim-k"><span>校准系数 k（$/百分点）</span><input id="sim-k" type="range" min="0.1" max="2" step="0.005" value="0.625"><output for="sim-k" id="sim-k-value">$0.625</output></label>
       </div>
-      <div id="sim-members" class="cqm-grid-2 cqm-number"></div>
+      <div id="sim-members" class="cqm-grid-2 cqm-number"><p>默认示例为 78.0% 官方周用量、25% 红线及 5.0% 残差。下方参考网页保留四位成员的完整示例。</p></div>
       <div class="cqm-sim-summary cqm-number" id="sim-note" aria-live="polite"></div>
       <div class="cqm-bar" id="sim-bar"></div>
     </section>
@@ -362,13 +443,13 @@ _INTRO_BODY = """
     <div class="cqm-steps">
       <article class="cqm-panel cqm-step">
         <h3>1. 获取工具包</h3>
-        <p>解压管理员分享的工具包，或用管理员提供的地址克隆团队私有仓库。保留完整目录结构，确认已安装 Python 3.9 或更高版本。Windows 可在终端运行以下命令安装 Python。</p>
+        <p>安装前请向管理员领取完整工具包，或在 <a class="cqm-inline-link" href="https://github.com/TJU-ICLearner/codex-quota-monitor">项目仓库</a>下载 ZIP。解压后保留目录结构，确认已安装 Python 3.9 或更高版本。Windows 可在终端运行以下命令安装 Python。</p>
         __PYTHON__
         <p class="cqm-copy-status" role="status"></p>
       </article>
       <article class="cqm-panel cqm-step">
         <h3>2. 运行安装脚本</h3>
-        <div class="cqm-tabs" role="tablist" aria-label="选择接入方式">
+        <div class="cqm-tabs" id="setup-tabs" role="tablist" aria-label="选择接入方式" hidden>
           <button type="button" id="tab-windows" role="tab" aria-selected="true" aria-controls="guide-windows">Windows</button>
           <button type="button" id="tab-macos" role="tab" aria-selected="false" aria-controls="guide-macos" tabindex="-1">macOS</button>
           <button type="button" id="tab-linux" role="tab" aria-selected="false" aria-controls="guide-linux" tabindex="-1">Linux</button>
@@ -385,10 +466,10 @@ _INTRO_BODY = """
   </section>
 
   <section id="reference" class="cqm-guide-section" aria-labelledby="reference-title">
-    <header class="cqm-section-head"><h2 id="reference-title">参考网页样例</h2><p>离线预览，使用与团队网站相同的看板生成器。示例里的试调只影响当前预览，要看实时用量请打开团队网址。</p></header>
+    <header class="cqm-section-head"><h2 id="reference-title">参考网页样例</h2><p>此处展示随手册保存的示例数据。要试调红线，可返回上方模拟器。查看实时用量请打开团队网址。</p></header>
     <div class="cqm-window" id="preview">
       <div class="cqm-address"><span class="cqm-window-dots" aria-hidden="true"><i></i><i></i><i></i></span><code class="cqm-code">__URL__</code><span class="cqm-badge cqm-meta-pill">离线预览</span></div>
-      <iframe loading="lazy" id="preview-frame" class="cqm-preview-frame" title="成员周额度看板参考样例" srcdoc='__PREVIEW__'></iframe>
+      __PREVIEW__
     </div>
   </section>
 
@@ -402,11 +483,8 @@ _INTRO_BODY = """
 
 _INTRO_JS = """
 const guide = get("team-guide");
-const previewFrame = get("preview-frame");
 const guideTheme = get("guide-theme");
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-let previewRoot;
-let previewObserver;
 
 function syncTheme() {
   const theme = guide.dataset.cqmTheme ?? (systemTheme.matches ? "dark" : "light");
@@ -414,35 +492,17 @@ function syncTheme() {
   const label = theme === "dark" ? "切换浅色主题" : "切换深色主题";
   guideTheme.setAttribute("aria-label", label);
   guideTheme.title = label;
-  if (previewRoot && previewRoot.dataset.themeCurrent !== theme) {
-    previewRoot.querySelector("#theme-toggle").click();
-  }
 }
 
-function connectPreview() {
-  try {
-    previewRoot = previewFrame.contentDocument?.getElementById("dashboard-page");
-  } catch {
-    return;
-  }
-  if (!previewRoot) return;
-  syncTheme();
-  const resize = () => { previewFrame.style.height = Math.ceil(previewRoot.getBoundingClientRect().height) + "px"; };
-  resize();
-  previewObserver?.disconnect();
-  previewObserver = new ResizeObserver(resize);
-  previewObserver.observe(previewRoot);
-}
-previewFrame.addEventListener("load", connectPreview);
 guideTheme.addEventListener("click", () => {
   guide.dataset.cqmTheme = guide.dataset.themeCurrent === "dark" ? "light" : "dark";
   syncTheme();
 });
 systemTheme.addEventListener("change", syncTheme);
 syncTheme();
-connectPreview();
 
 const data = JSON.parse(get("cqm-data").textContent);
+get("sim-members").replaceChildren();
 const simInputs = data.simulator.map((sample, index) => {
   const host = element("article", null, "cqm-sim-member");
   const name = element("h4", memberName(sample));
@@ -517,6 +577,8 @@ function activateTab(selected, focus) {
   selected.closest(".cqm-step").querySelector("[role=status]").textContent = "";
   if (focus) selected.focus();
 }
+activateTab(tabs[0], false);
+get("setup-tabs").hidden = false;
 tabs.forEach((tab, index) => {
   tab.addEventListener("click", () => activateTab(tab, false));
   tab.addEventListener("keydown", (event) => {
@@ -562,8 +624,8 @@ def _codeblock(command: str) -> str:
 
 
 def _tab(key: str, content: str) -> str:
-    hidden = "" if key == "windows" else " hidden"
-    return f'<div id="guide-{key}" role="tabpanel" aria-labelledby="tab-{key}" tabindex="0"{hidden}>{content}</div>'
+    label = {"windows": "Windows", "macos": "macOS", "linux": "Linux", "cli": "高级 CLI"}[key]
+    return f'<div id="guide-{key}" role="tabpanel" aria-labelledby="tab-{key}" tabindex="0"><h4>{label}</h4>{content}</div>'
 
 
 def _installation_tabs() -> str:
@@ -638,49 +700,299 @@ def _project(record: dict | None, fields: str) -> dict:
     return {key: record[key] for key in fields.split() if key in record}
 
 
-def _preview_data(summary: dict) -> dict:
-    """Supply only dashboard display data, not source snapshots or account IDs."""
-    token_fields = (
-        "weighted_cost_usd quota_points_used events_counted total_tokens "
-        "uncached_input_tokens cached_input_tokens output_tokens"
+_PREVIEW_COLORS = ("#3b82f6", "#8b5cf6", "#06b6d4", "#ec4899", "#4f46e5", "#0d9488")
+_PREVIEW_HEAT = ((0.0, "#10b981"), (0.28, "#10b981"), (0.43, "#06b6d4"),
+                 (0.62, "#eab308"), (0.72, "#f59e0b"), (0.86, "#f97316"), (1.0, "#dc2626"))
+_PREVIEW_STATES = {"ok": "安全", "pace": "节奏预警", "approaching": "逼近红线", "exceeded": "超限", "unknown": "待同步"}
+
+
+def _number(record: dict, field: str) -> float | None:
+    value = record.get(field)
+    return float(value) if type(value) in (int, float) and isfinite(value) else None
+
+
+def _percent(value: float | None) -> str:
+    return "—" if value is None else f"{value:.1f}%"
+
+
+def _money(value: float | None) -> str:
+    if value is None:
+        return "—"
+    rounded = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return "$" + format(rounded, ".2f")
+
+
+def _member_name(row: dict) -> str:
+    return str(row.get("member_name") or row.get("display_name") or row.get("id") or "未命名成员")
+
+
+def _member_state(row: dict, used: float | None, limit: float, projected: float | None) -> str:
+    if used is None:
+        return "unknown"
+    declared = row.get("limit_status")
+    if declared in ("exceeded", "approaching"):
+        return declared
+    if declared != "ok":
+        if used >= limit:
+            return "exceeded"
+        if used >= 0.8 * limit:
+            return "approaching"
+    projected_warning = row.get("will_exceed_at_current_pace")
+    if projected_warning is None:
+        projected_warning = projected is not None and projected >= limit
+    return "pace" if projected_warning else "ok"
+
+
+def _preview_gradient(used: float, limit: float) -> str:
+    ratio = used / max(limit, 1)
+    if ratio >= 1:
+        return "linear-gradient(90deg,#f97316,#dc2626 50%,#b91c1c)"
+    if ratio <= 0:
+        return "#10b981"
+    ramp = []
+    for (start, start_color), (end, end_color) in zip(_PREVIEW_HEAT, _PREVIEW_HEAT[1:]):
+        ramp.append(f"{start_color} {100 * start / ratio:.2f}%")
+        if ratio <= end:
+            t = (ratio - start) / (end - start)
+            stops = [
+                round(int(start_color[i:i + 2], 16) * (1 - t) + int(end_color[i:i + 2], 16) * t)
+                for i in (1, 3, 5)
+            ]
+            ramp.append("rgb(%d,%d,%d)" % tuple(stops))
+            break
+    return "linear-gradient(90deg," + ",".join(ramp) + ")"
+
+
+def _preview_track(used: float | None, limit: float, max_used: float) -> str:
+    maximum = max(35, 1.4 * limit, max_used + 4)
+    width = min(100, max(0, (used or 0) / maximum * 100))
+    gradient = _preview_gradient(used or 0, limit)
+    return f"""
+    <div class="cqm-member-track" role="img" aria-label="{_percent(used)} 已用，{limit:g}% 红线"
+         style="--cqm-red-position:{limit / maximum * 100:.4f}%">
+      <div class="cqm-member-rail"><div class="cqm-member-fill" style="width:{width:.4f}%;background:{gradient}"></div></div>
+      <span class="cqm-red-marker" aria-hidden="true"></span><span class="cqm-red-label">{limit:g}% 红线</span>
+      <div class="cqm-preview-scale" aria-hidden="true"><span>0%</span><span>{limit:g}%</span><span>{maximum:.1f}%</span></div>
+    </div>"""
+
+
+def _preview_member(row: dict, used: float | None, limit: float, state: str, projected: float | None,
+                    remaining_days: float | None, max_used: float) -> str:
+    name = _member_name(row)
+    initial = next((character.upper() for character in name if character.isalnum()), "·")
+    platform = row.get("os") or ""
+    platform = "macOS" if platform == "Darwin" else platform
+    difference = limit - used if used is not None else None
+    badge = _PREVIEW_STATES[state]
+    if state == "exceeded" and difference is not None:
+        badge += f" +{max(0, -difference):.1f}%"
+    estimate = "等待用量" if difference is None else (
+        f"超额 {max(0, -difference):.1f}%" if state == "exceeded" else f"剩 {max(0, difference):.1f}%"
     )
-    member_fields = (
-        "id member_name display_name os arch window_aligned is_stale stale stale_hours_ago "
-        "last_seen_epoch last_seen_iso limit_status member_limit_percent quota_remaining_to_limit "
-        "daily_budget_to_limit projected_quota_points will_exceed_at_current_pace "
-        "share_of_used_percent share_of_monitored_percent sessions_counted " + token_fields
+    budget = _number(row, "daily_budget_to_limit")
+    if budget is None and difference is not None and remaining_days is not None and remaining_days > 0:
+        budget = max(0, difference) / remaining_days
+    metadata = []
+    if budget is not None and state != "exceeded":
+        metadata.append(f"<span>日均可用 {budget:.2f}%/天</span>")
+    if projected is not None and (state == "pace" or row.get("will_exceed_at_current_pace")):
+        metadata.append(f'<span class="cqm-preview-pace">按当前节奏预计达 {_percent(projected)}</span>')
+    metadata.append(f'<span>等价成本 {_money(_number(row, "weighted_cost_usd"))}</span>')
+    metadata.append(f'<span>占已用池 {_percent(_number(row, "share_of_used_percent"))}</span>')
+    sessions = _number(row, "sessions_counted")
+    if sessions is not None:
+        metadata.append(f"<span>{sessions:g} 个会话</span>")
+    age = _number(row, "stale_hours_ago")
+    if row.get("is_stale") or row.get("stale") or (age is not None and age > 24):
+        metadata.append(f"<span>未同步 {age:.1f}h</span>" if age is not None else "<span>未同步</span>")
+    elif row.get("window_aligned") is False:
+        metadata.append("<span>跨周快照</span>")
+    else:
+        metadata.append("<span>刚刚同步</span>" if age is not None and age < 1 / 6 else "<span>已同步</span>")
+    os_badge = f'<span class="cqm-badge cqm-preview-os">{escape(str(platform))}</span>' if platform else ""
+    return f"""
+    <article class="cqm-preview-member" data-member-status="{state}">
+      <header class="cqm-preview-identity">
+        <span class="cqm-preview-avatar" aria-hidden="true">{escape(initial)}</span>
+        <div class="cqm-preview-metrics">
+          <h5>{escape(name)}</h5>{os_badge}<span class="cqm-badge cqm-member-badge" data-member-status="{state}">{badge}</span>
+        </div>
+      </header>
+      <p class="cqm-preview-value"><strong>{_percent(used)}</strong><small>/ {limit:g}% 红线</small><br>{estimate}</p>
+      {_preview_track(used, limit, max_used)}
+      <p class="cqm-preview-meta">{"".join(metadata)}</p>
+    </article>"""
+
+
+def _preview_breakdown(parts: list[tuple[str, float, str]], used: float | None) -> str:
+    total = sum(value for _, value, _ in parts)
+    charts, legend = [], []
+    progress = 0.0
+    for name, value, color in parts:
+        if value <= 0:
+            continue
+        portion = value / total * 100
+        length = max(0, portion - (1.8 if 4 < portion < 99.5 else 0))
+        charts.append(
+            f'<circle cx="50" cy="50" r="38" pathLength="100" stroke="{color}" '
+            f'stroke-linecap="round" stroke-dasharray="{length:.3f} {100 - length:.3f}" '
+            f'stroke-dashoffset="{-progress:.3f}" transform="rotate(-90 50 50)"/>'
+        )
+        legend.append(f'<li><span class="cqm-preview-dot" style="background:{color}"></span>'
+                      f'{escape(name)}<strong>{portion:.2f}%</strong></li>')
+        progress += portion
+    return f"""
+    <section class="cqm-panel">
+      <h4 id="preview-donut-title">已用周额度归因</h4>
+      <div class="cqm-preview-breakdown">
+        <svg viewBox="0 0 100 100" role="img" aria-labelledby="preview-donut-title">
+          <g fill="none" stroke-width="7"><circle cx="50" cy="50" r="38" stroke="var(--cqm-remaining)"/>
+            {"".join(charts)}
+          </g>
+          <text class="cqm-preview-donut-total" x="50" y="53" text-anchor="middle">{_percent(used)}</text>
+          <text class="cqm-preview-donut-label" x="50" y="63" text-anchor="middle">账号周额度已用</text>
+        </svg>
+        <ul class="cqm-preview-legend">{"".join(legend) or "<li>暂无可归因的数据</li>"}</ul>
+      </div>
+    </section>"""
+
+
+def _preview_table(title: str, headings: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
+    header = "".join(f'<th scope="col">{heading}</th>' for heading in headings)
+    body = "".join("<tr>" + "".join(f"<td>{escape(cell)}</td>" for cell in row) + "</tr>" for row in rows)
+    if not body:
+        body = f'<tr><td colspan="{len(headings)}">暂无数据</td></tr>'
+    return (
+        f'<details class="cqm-panel cqm-preview-drawer"><summary>{title}</summary>'
+        f'<div class="cqm-scroll" tabindex="0" aria-label="{title}数据"><table class="cqm-preview-table">'
+        f'<thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div></details>'
     )
-    return {
-        **_project(summary, "schema_version is_demo generated_at generated_at_epoch"),
-        "account": _project(summary.get("account"),
-            "plan_type primary_used_percent primary_resets_at primary_resets_at_iso secondary_used_percent "
-            "member_limit_percent total_monitored_cost_usd total_monitored_tokens total_monitored_events "
-            "cached_input_tokens uncached_input_tokens residual_quota_points residual_share_of_used_percent"),
-        "window": _project(summary.get("window"),
-            "start_epoch resets_at resets_at_iso seconds_remaining elapsed_days remaining_days progress_percent window_minutes"),
-        "calibration": _project(summary.get("calibration"), "status confidence usd_per_percent manual_override note"),
-        "devices": [_project(row, member_fields) for row in summary.get("devices") or []],
-        "models": [_project(row, "model share_of_cost_percent is_fallback " + token_fields)
-                   for row in summary.get("models") or []],
-        "timeline": [_project(row, "bucket_epoch bucket_iso total_cost_usd by_device secondary_used_percent")
-                     for row in summary.get("timeline") or []],
-        "alerts": [_project(row, "level code message") for row in summary.get("alerts") or []],
-    }
+
+
+def _preview_dashboard(summary: dict) -> str:
+    """Render the offline reference as native markup, including with scripts disabled."""
+    account = summary.get("account") or {}
+    window = summary.get("window") or {}
+    calibration = summary.get("calibration") or {}
+    used = _number(account, "secondary_used_percent")
+    residual = _number(account, "residual_quota_points")
+    limit = _number(account, "member_limit_percent") or 25.0
+    remaining_days = _number(window, "remaining_days")
+    elapsed_days = _number(window, "elapsed_days")
+    window_start = _number(window, "start_epoch")
+    members = sorted(summary.get("devices") or [], key=lambda row: _number(row, "quota_points_used") or 0, reverse=True)
+    max_used = max((_number(row, "quota_points_used") or 0 for row in members), default=0)
+    member_cards, parts = [], []
+    counts = dict.fromkeys(_PREVIEW_STATES, 0)
+    for index, row in enumerate(members):
+        quota = _number(row, "quota_points_used")
+        member_limit = _number(row, "member_limit_percent") or limit
+        projected = _number(row, "projected_quota_points")
+        if "projected_quota_points" not in row and quota is not None and elapsed_days and elapsed_days >= 0.5:
+            projected = min(100, quota * 7 / elapsed_days)
+        state = _member_state(row, quota, member_limit, projected)
+        counts[state] += 1
+        member_cards.append(_preview_member(row, quota, member_limit, state, projected, remaining_days, max_used))
+        parts.append((_member_name(row), max(0, quota or 0), _PREVIEW_COLORS[index % len(_PREVIEW_COLORS)]))
+    if residual is not None:
+        parts.append(("未统计端残差（Web / App）", max(0, residual), "#f59e0b"))
+    unexplained = (used or 0) - sum(value for _, value, _ in parts)
+    if unexplained > 0.05:
+        parts.append(("暂未归因", unexplained, "#94a3b8"))
+    segment_total = sum(value for _, value, _ in parts)
+    segment_scale = min(1, max(0, used or 0) / segment_total) if segment_total else 0
+    bar = "".join(
+        f'<span style="width:{value * segment_scale:.4f}%;background:{color}"></span>'
+        for _, value, color in parts if value > 0
+    )
+    coefficient = _number(calibration, "usd_per_percent")
+    calibration_label = "待校准"
+    if coefficient is not None and coefficient > 0:
+        calibration_label = ("手动校准" if calibration.get("manual_override") else "已校准") + " · $%g / 1%%" % coefficient
+    seconds = _number(window, "seconds_remaining")
+    if seconds is None and remaining_days is not None:
+        seconds = remaining_days * 86400
+    countdown = "重置时间未提供"
+    if seconds is not None:
+        days, remainder = divmod(max(0, int(seconds)), 86400)
+        countdown = f"距重置 {days} 天 {remainder // 3600} 小时 {remainder % 3600 // 60} 分"
+    health_state = next((state for state in ("exceeded", "approaching", "pace", "ok") if counts[state]), "unknown")
+    health = f"{counts['exceeded']} 超限 · {counts['approaching']} 逼近"
+    if health_state in ("ok", "unknown"):
+        health = "全员安全" if health_state == "ok" and not counts["unknown"] else "等待成员用量"
+    elif health_state == "pace":
+        health = f"{counts['pace']} 节奏预警"
+
+    levels = {"critical": "严重", "warning": "预警", "info": "提示"}
+    alerts = []
+    for item in summary.get("alerts") or []:
+        level = str(item.get("level", "info"))
+        if level not in levels:
+            level = "info"
+        message = str(item.get("message") or "额度提醒")
+        if item.get("code") == "MODEL_PRICE_FALLBACK":
+            message = "有模型使用回退价格，可在下方展开查看模型消耗与缓存明细。"
+        alerts.append(f'<li data-level="{level}"><strong>{levels[level]}</strong>{escape(message)}</li>')
+    source = "示例数据" if summary.get("is_demo") else "离线汇总快照"
+    plan_type = str(account.get("plan_type") or "").upper()
+    metadata = " · ".join(part for part in (source, plan_type) if part)
+
+    models = []
+    for model in summary.get("models") or []:
+        name = str(model.get("model") or "未标注")
+        if model.get("is_fallback"):
+            name += "（回退价格）"
+        cached = _number(model, "cached_input_tokens") or 0
+        inputs = cached + (_number(model, "uncached_input_tokens") or 0)
+        models.append((name, _money(_number(model, "weighted_cost_usd")), _percent(_number(model, "share_of_cost_percent")),
+                       _percent(cached / inputs * 100) if inputs else "—"))
+    timeline = []
+    for slot in summary.get("timeline") or []:
+        epoch = _number(slot, "bucket_epoch")
+        offset = (epoch - window_start) / 3600 if epoch is not None and window_start is not None else None
+        timeline.append((f"周窗口第 {offset:g} 小时" if offset is not None else f"时段 {len(timeline) + 1}",
+                         _money(_number(slot, "total_cost_usd")), _percent(_number(slot, "secondary_used_percent"))))
+    return f"""
+    <div id="preview-dashboard" class="cqm-preview cqm-number" aria-label="成员周额度看板参考样例">
+      <header class="cqm-preview-header">
+        <div class="cqm-brand"><span class="cqm-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 14l4-5 4 3 4-7"/><path d="M15 5h3v3"/></svg></span>
+        <div><h3>Codex 成员周额度监控</h3><p>{escape(metadata)}</p></div></div>
+        <a href="#redline" class="cqm-inline-link">试调成员红线</a>
+      </header>
+      <div class="cqm-preview-kpis">
+        <section class="cqm-panel cqm-preview-kpi"><h4>全账号本周已用</h4><strong>{_percent(used)}</strong>
+          <div class="cqm-bar" aria-hidden="true">{bar}</div><p>{countdown} · 本周进度 {_percent(_number(window, "progress_percent"))}</p></section>
+        <section class="cqm-panel cqm-preview-kpi"><h4>红线健康度</h4><strong class="cqm-preview-health" data-member-status="{health_state}">{health}</strong>
+          <p>共 {len(members)} 位成员 · {counts["pace"]} 节奏预警</p></section>
+        <section class="cqm-panel cqm-preview-kpi"><h4>单成员警戒红线</h4><strong>{limit:g}%</strong><p>占账号总周额度</p></section>
+        <section class="cqm-panel cqm-preview-kpi"><h4>未统计端残差（Web / App）</h4><strong>{_percent(residual)}</strong>
+          <span class="cqm-badge cqm-meta-pill">{calibration_label}</span><p>占已用 {_percent(_number(account, "residual_share_of_used_percent"))}</p></section>
+      </div>
+      <section class="cqm-panel cqm-preview-group"><h4>各成员周额度消耗监控（{limit:g}% 警告红线）</h4>
+        <div id="preview-members" class="cqm-preview-rows">{"".join(member_cards) or "<p>暂无成员用量。</p>"}</div>
+      </section>
+      <div class="cqm-preview-secondary">
+        {_preview_breakdown(parts, used)}
+        <section class="cqm-panel"><h4>告警与校准动态</h4><ul class="cqm-preview-alerts">{"".join(alerts) or "<li>当前没有额度预警。</li>"}</ul>
+          <p class="cqm-preview-calibration">{escape(str(calibration.get("note") or calibration_label))}</p></section>
+      </div>
+      {_preview_table("模型消耗与缓存明细", ("模型", "加权成本", "占成本比", "输入缓存命中率"), models)}
+      {_preview_table("7 天并发趋势数据", ("时段", "等价加权成本", "官方周额度"), timeline)}
+    </div>
+    """
 
 
 def render_intro_html(sample_summary: dict | None = None) -> str:
-    """Render the guide and an offline, data-driven preview of the real dashboard."""
+    """Render the guide and its data-driven reference dashboard in one document."""
     demo = build_demo_summary()
-    preview = _preview_data(demo if sample_summary is None else sample_summary)
-    dashboard = render_dashboard_html(summary=preview)
-    # Escape the complete document for a single-quoted srcdoc attribute.
-    embedded = escape(dashboard, quote=False).replace("'", "&#39;")
+    preview = _preview_dashboard(demo if sample_summary is None else sample_summary)
+    preview = "\n".join(line.rstrip() for line in preview.strip().splitlines())
     body = (
         _INTRO_BODY.replace("__URL__", _DASHBOARD_URL)
         .replace("__PYTHON__", _codeblock("winget install Python.Python.3.12"))
         .replace("__TABS__", _installation_tabs())
         .replace("__FAQ__", _faq())
-        .replace("__PREVIEW__", embedded)
+        .replace("__PREVIEW__", preview)
     )
     data = {"simulator": [
         _project(member, "member_name os weighted_cost_usd") for member in demo["devices"]

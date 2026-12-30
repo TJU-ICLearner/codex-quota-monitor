@@ -283,7 +283,86 @@ h3 { font-size: 15px; line-height: 1.4; }
 }
 .cqm-window-dots { display: flex; gap: 4px; }
 .cqm-window-dots i { width: 6px; height: 6px; background: var(--cqm-muted); opacity: .5; border-radius: 50%; }
-.cqm-preview-frame { display: block; width: 100%; height: 1450px; border: 0; background: var(--cqm-canvas); }
+.cqm-preview {
+  padding: clamp(12px, 2.5vw, 28px); background:
+  radial-gradient(ellipse 90% 300px at 50% -100px,var(--cqm-aura),transparent 72%),var(--cqm-canvas);
+}
+.cqm-preview-header, .cqm-preview-identity, .cqm-preview-metrics, .cqm-preview-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-width: 0;
+}
+.cqm-preview-header { justify-content: space-between; margin-bottom: 12px; gap: 9px 14px; }
+.cqm-preview-header h3 { font-size: clamp(17px, 2vw, 23px); }
+.cqm-preview-header p { font-size: 12px; color: var(--cqm-muted); }
+.cqm-preview .cqm-panel { padding: 12px; }
+.cqm-preview-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.cqm-preview-kpi h4 { margin: 0; color: var(--cqm-muted); font-size: 12px; }
+.cqm-preview-kpi strong { display: block; margin-block: 4px; font-size: clamp(21px,3vw,30px); letter-spacing: -.04em; line-height: 1.2; }
+.cqm-preview-kpi .cqm-preview-health { color: var(--cqm-status-color); font-size: clamp(13px,2vw,18px); }
+.cqm-preview-kpi p, .cqm-preview-calibration { font-size: 11.5px; color: var(--cqm-muted); }
+.cqm-preview-kpi .cqm-bar { height: 8px; margin-bottom: 5px; border-radius: 999px; }
+.cqm-preview-group, .cqm-preview-secondary, .cqm-preview-drawer { margin-top: 10px; }
+.cqm-preview-group > h4, .cqm-preview-secondary h4 { margin: 0 0 8px; font-size: 14px; }
+.cqm-preview-rows { display: grid; gap: 6px; }
+.cqm-preview-member {
+  padding: 10px 12px; border-radius: 13px; border: 1px solid var(--cqm-line); min-width: 0;
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px 8px;
+}
+.cqm-preview-member[data-member-status="exceeded"] {
+  border-color: transparent;
+  background: linear-gradient(light-dark(#fff7f7,#211b27),light-dark(#fff7f7,#211b27)) padding-box,
+    linear-gradient(105deg,rgba(239,68,68,.54),rgba(239,68,68,.1)) border-box;
+}
+.cqm-preview-member[data-member-status="approaching"] {
+  border-color: color-mix(in srgb,#f97316 22%,var(--cqm-line));
+  background: linear-gradient(105deg,color-mix(in srgb,#f97316 6%,var(--cqm-surface)),transparent 80%);
+}
+.cqm-preview-identity { flex-wrap: nowrap; }
+.cqm-preview-avatar {
+  flex: 0 0 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: color-mix(in srgb,var(--cqm-status-color) 13%,var(--cqm-neutral)); color: var(--cqm-status-color);
+  font-weight: 740;
+}
+.cqm-preview-identity h5 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.cqm-preview-os { background: var(--cqm-neutral); color: var(--cqm-muted); }
+.cqm-preview-value { text-align: right; white-space: nowrap; font-size: 11px; color: var(--cqm-muted); }
+.cqm-preview-value strong { margin-inline-end: 3px; font-size: 22px; line-height: 1; color: var(--cqm-status-color); }
+.cqm-preview-member .cqm-member-track { grid-column: 1 / -1; padding-bottom: 13px; }
+.cqm-preview-member .cqm-red-marker { inset-block-end: 11px; }
+.cqm-preview-scale {
+  position: absolute; inset: auto 0 0; font-size: 9px; line-height: 1.2; color: var(--cqm-muted);
+}
+.cqm-preview-scale span:nth-child(2) { position: absolute; left: clamp(35px,var(--cqm-red-position),calc(100% - 35px)); transform: translateX(-50%); }
+.cqm-preview-scale span:last-child { float: right; }
+.cqm-preview-meta { grid-column: 1 / -1; font-size: 11.5px; color: var(--cqm-muted); gap: 2px 5px; }
+.cqm-preview-meta span:not(:last-child)::after { content: " ·"; margin-inline-start: 4px; }
+.cqm-preview-meta .cqm-preview-pace { color: var(--cqm-amber); }
+.cqm-preview-secondary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.cqm-preview-breakdown { display: grid; grid-template-columns: minmax(68px,116px) minmax(0,1fr); align-items: center; gap: 5px; }
+.cqm-preview-breakdown svg { display: block; width: 100%; }
+.cqm-preview-donut-total { fill: var(--cqm-ink); font-size: 16px; font-weight: 740; letter-spacing: -.5px; }
+.cqm-preview-donut-label { fill: var(--cqm-muted); font-size: 5px; }
+.cqm-preview-legend, .cqm-preview-alerts { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; font-size: 11px; }
+.cqm-preview-legend li, .cqm-preview-alerts li {
+  display: flex; align-items: baseline; gap: 5px; padding: 4px 6px; min-width: 0;
+  overflow-wrap: anywhere; border-radius: 7px; background: var(--cqm-neutral);
+}
+.cqm-preview-legend strong { margin-inline-start: auto; white-space: nowrap; }
+.cqm-preview-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; align-self: center; }
+.cqm-preview-alerts [data-level="critical"] { color: var(--cqm-crimson); }
+.cqm-preview-alerts [data-level="warning"] { color: var(--cqm-amber); }
+.cqm-preview-alerts strong { white-space: nowrap; }
+.cqm-preview-calibration { margin-top: 8px; }
+.cqm-preview-drawer summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.cqm-preview-table { width: 100%; border-collapse: collapse; margin-top: 7px; text-align: left; font-size: 11.5px; }
+.cqm-preview-table :is(th,td) { padding: 5px; border-bottom: 1px solid var(--cqm-line); white-space: nowrap; }
+@media (max-width: 670px) {
+  .cqm-preview-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cqm-preview-secondary { grid-template-columns: minmax(0,1fr); }
+  .cqm-preview-member { padding: 7px 8px; }
+  .cqm-preview-identity h5 { flex-basis: 100%; }
+  .cqm-preview-header .cqm-brand { white-space: normal; }
+  .cqm-preview-value small { display: block; }
+}
 .cqm-faq { display: grid; gap: 7px; }
 .cqm-intro .cqm-faq details { padding: 0 13px; }
 .cqm-faq details[open] { padding-bottom: 12px; }
@@ -452,7 +531,7 @@ h3 { font-size: 15px; line-height: 1.4; }
         <label class="cqm-slider" for="sim-limit"><span>单成员红线 (%)</span><input id="sim-limit" type="range" min="5" max="100" step="1" value="25"><output for="sim-limit" id="sim-limit-value">25%</output></label>
         <label class="cqm-slider" for="sim-k"><span>校准系数 k（$/百分点）</span><input id="sim-k" type="range" min="0.1" max="2" step="0.005" value="0.625"><output for="sim-k" id="sim-k-value">$0.625</output></label>
       </div>
-      <div id="sim-members" class="cqm-grid-2 cqm-number"></div>
+      <div id="sim-members" class="cqm-grid-2 cqm-number"><p>默认示例为 78.0% 官方周用量、25% 红线及 5.0% 残差。下方参考网页保留四位成员的完整示例。</p></div>
       <div class="cqm-sim-summary cqm-number" id="sim-note" aria-live="polite"></div>
       <div class="cqm-bar" id="sim-bar"></div>
     </section>
@@ -469,19 +548,19 @@ h3 { font-size: 15px; line-height: 1.4; }
     <div class="cqm-steps">
       <article class="cqm-panel cqm-step">
         <h3>1. 获取工具包</h3>
-        <p>解压管理员分享的工具包，或用管理员提供的地址克隆团队私有仓库。保留完整目录结构，确认已安装 Python 3.9 或更高版本。Windows 可在终端运行以下命令安装 Python。</p>
+        <p>安装前请向管理员领取完整工具包，或在 <a class="cqm-inline-link" href="https://github.com/TJU-ICLearner/codex-quota-monitor">项目仓库</a>下载 ZIP。解压后保留目录结构，确认已安装 Python 3.9 或更高版本。Windows 可在终端运行以下命令安装 Python。</p>
         <div class="cqm-codebox"><pre><code class="cqm-code">winget install Python.Python.3.12</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div>
         <p class="cqm-copy-status" role="status"></p>
       </article>
       <article class="cqm-panel cqm-step">
         <h3>2. 运行安装脚本</h3>
-        <div class="cqm-tabs" role="tablist" aria-label="选择接入方式">
+        <div class="cqm-tabs" id="setup-tabs" role="tablist" aria-label="选择接入方式" hidden>
           <button type="button" id="tab-windows" role="tab" aria-selected="true" aria-controls="guide-windows">Windows</button>
           <button type="button" id="tab-macos" role="tab" aria-selected="false" aria-controls="guide-macos" tabindex="-1">macOS</button>
           <button type="button" id="tab-linux" role="tab" aria-selected="false" aria-controls="guide-linux" tabindex="-1">Linux</button>
           <button type="button" id="tab-cli" role="tab" aria-selected="false" aria-controls="guide-cli" tabindex="-1">高级 CLI</button>
         </div>
-        <div id="guide-windows" role="tabpanel" aria-labelledby="tab-windows" tabindex="0">
+        <div id="guide-windows" role="tabpanel" aria-labelledby="tab-windows" tabindex="0"><h4>Windows</h4>
     <p>在解压好的工具目录中双击 <code class="cqm-code">installers\setup-windows.bat</code>。</p>
     <div class="cqm-codebox"><pre><code class="cqm-code">.\installers\setup-windows.bat</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div>
     <ol>
@@ -490,7 +569,7 @@ h3 { font-size: 15px; line-height: 1.4; }
       <li>输入管理员私发的团队口令，最后按回车使用默认 15 分钟间隔。</li>
     </ol>
     <p>安装器会先尝试上传一次，成功后创建当前用户的后台计划任务。只停止定时采集时运行以下命令。</p>
-    <div class="cqm-codebox"><pre><code class="cqm-code">powershell -ExecutionPolicy Bypass -File installers\setup-windows.ps1 -Uninstall</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div><div id="guide-macos" role="tabpanel" aria-labelledby="tab-macos" tabindex="0" hidden>
+    <div class="cqm-codebox"><pre><code class="cqm-code">powershell -ExecutionPolicy Bypass -File installers\setup-windows.ps1 -Uninstall</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div><div id="guide-macos" role="tabpanel" aria-labelledby="tab-macos" tabindex="0"><h4>macOS</h4>
     <p>在终端进入解压好的工具目录并运行以下命令。</p>
     <div class="cqm-codebox"><pre><code class="cqm-code">bash installers/setup-macos-linux.sh</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div>
     <ol>
@@ -499,7 +578,7 @@ h3 { font-size: 15px; line-height: 1.4; }
       <li>按回车使用默认 15 分钟间隔。首次上报通过后，安装器会用 <code class="cqm-code">launchd</code> 注册定时任务。</li>
     </ol>
     <p>口令保存在本机 <code class="cqm-code">~/.codex-quota-monitor/config.json</code>，文件权限为 <code class="cqm-code">0600</code>。只停止定时采集时运行以下命令。</p>
-    <div class="cqm-codebox"><pre><code class="cqm-code">bash installers/setup-macos-linux.sh --uninstall</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div><div id="guide-linux" role="tabpanel" aria-labelledby="tab-linux" tabindex="0" hidden>
+    <div class="cqm-codebox"><pre><code class="cqm-code">bash installers/setup-macos-linux.sh --uninstall</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div><div id="guide-linux" role="tabpanel" aria-labelledby="tab-linux" tabindex="0"><h4>Linux</h4>
     <p>在终端进入解压好的工具目录并运行以下命令。</p>
     <div class="cqm-codebox"><pre><code class="cqm-code">bash installers/setup-macos-linux.sh</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div>
     <ol>
@@ -508,7 +587,7 @@ h3 { font-size: 15px; line-height: 1.4; }
       <li>按回车使用默认 15 分钟间隔。首次上报通过后，安装器会用 <code class="cqm-code">crontab</code> 注册定时任务。</li>
     </ol>
     <p>口令保存在本机 <code class="cqm-code">~/.codex-quota-monitor/config.json</code>，文件权限为 <code class="cqm-code">0600</code>。只停止定时采集时运行以下命令。</p>
-    <div class="cqm-codebox"><pre><code class="cqm-code">bash installers/setup-macos-linux.sh --uninstall</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div><div id="guide-cli" role="tabpanel" aria-labelledby="tab-cli" tabindex="0" hidden><p>以下命令从项目根目录运行。Windows 如使用 Python 启动器，可将 <code class="cqm-code">python3</code> 换成 <code class="cqm-code">py -3</code>。</p><h4>本地核查快照</h4><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;林工-Win台式机&quot; --stdout</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div><h4>共享目录模式</h4><p>将示例路径换为团队的同步目录。每台设备用自己的独立成员名采集，汇总侧可以生成群简报和离线看板。</p><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;陈工-Win工作站&quot; --sync-dir &quot;./quota-sync&quot;
+    <div class="cqm-codebox"><pre><code class="cqm-code">bash installers/setup-macos-linux.sh --uninstall</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div><div id="guide-cli" role="tabpanel" aria-labelledby="tab-cli" tabindex="0"><h4>高级 CLI</h4><p>以下命令从项目根目录运行。Windows 如使用 Python 启动器，可将 <code class="cqm-code">python3</code> 换成 <code class="cqm-code">py -3</code>。</p><h4>本地核查快照</h4><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;林工-Win台式机&quot; --stdout</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div><h4>共享目录模式</h4><p>将示例路径换为团队的同步目录。每台设备用自己的独立成员名采集，汇总侧可以生成群简报和离线看板。</p><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;陈工-Win工作站&quot; --sync-dir &quot;./quota-sync&quot;
 python3 codex_quota_monitor.py report --brief --member-limit 25 --sync-dir &quot;./quota-sync&quot;
 python3 codex_quota_monitor.py dashboard --member-limit 25 --sync-dir &quot;./quota-sync&quot; --output dashboard.html</code></pre><button type="button" class="cqm-copy" data-copy>复制命令</button></div></div>
         <p class="cqm-copy-status" role="status"></p>
@@ -521,1375 +600,116 @@ python3 codex_quota_monitor.py dashboard --member-limit 25 --sync-dir &quot;./qu
   </section>
 
   <section id="reference" class="cqm-guide-section" aria-labelledby="reference-title">
-    <header class="cqm-section-head"><h2 id="reference-title">参考网页样例</h2><p>离线预览，使用与团队网站相同的看板生成器。示例里的试调只影响当前预览，要看实时用量请打开团队网址。</p></header>
+    <header class="cqm-section-head"><h2 id="reference-title">参考网页样例</h2><p>此处展示随手册保存的示例数据。要试调红线，可返回上方模拟器。查看实时用量请打开团队网址。</p></header>
     <div class="cqm-window" id="preview">
       <div class="cqm-address"><span class="cqm-window-dots" aria-hidden="true"><i></i><i></i><i></i></span><code class="cqm-code">https://codex-quota-monitor.xiaotianma.workers.dev</code><span class="cqm-badge cqm-meta-pill">离线预览</span></div>
-      <iframe loading="lazy" id="preview-frame" class="cqm-preview-frame" title="成员周额度看板参考样例" srcdoc='&lt;!DOCTYPE html&gt;
-&lt;html lang="zh-CN"&gt;
-&lt;head&gt;
-&lt;meta charset="utf-8"&gt;
-&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
-&lt;title&gt;Codex 成员周额度监控&lt;/title&gt;
-&lt;style&gt;
-:root {
-  color-scheme: light dark;
-  --cqm-page-default: #f1f5f8;
-  --cqm-text-default: #10253a;
-  --cqm-card-default: #fff;
-  --cqm-border-default: #d6e0e8;
-  --cqm-surface: var(--card, var(--cqm-card-default));
-  --cqm-line: var(--border, var(--cqm-border-default));
-  --cqm-ink: var(--foreground, var(--cqm-text-default));
-  --cqm-muted: color-mix(in srgb, var(--cqm-ink) 70%, transparent);
-  --cqm-accent: #087f72;
-  --cqm-accent-ink: #08675f;
-  --cqm-accent-bg: #e2f5f0;
-  --cqm-series-a: #0d8777;
-  --cqm-series-b: #4266c5;
-  --cqm-series-c: #8055ae;
-  --cqm-residual: #b56a19;
-  --cqm-unknown: #8799aa;
-  --cqm-remaining: #dfe7ef;
-  --cqm-solo: #08675f;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --cqm-page-default: #101a25;
-    --cqm-text-default: #eff5fb;
-    --cqm-card-default: #172536;
-    --cqm-border-default: #34475b;
-    --cqm-accent-ink: #68d9c4;
-    --cqm-accent-bg: #173e3d;
-    --cqm-series-a: #44bda7;
-    --cqm-series-b: #7597f1;
-    --cqm-series-c: #ad85de;
-    --cqm-residual: #e1a05d;
-    --cqm-unknown: #8c9fb1;
-    --cqm-remaining: #34475b;
-    --cqm-solo: #68d9c4;
-  }
-}
-*, *::before, *::after { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--background, var(--cqm-page-default));
-  color: var(--cqm-ink);
-  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-button, input { font: inherit; }
-button, .cqm-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  color: inherit; background: var(--cqm-surface); border: 1px solid var(--cqm-line);
-  border-radius: 8px; padding: 8px 13px; font-weight: 650; cursor: pointer;
-  text-decoration: none;
-}
-button:hover, .cqm-button:hover { border-color: var(--cqm-accent); }
-button:disabled { opacity: .6; cursor: wait; }
-:focus-visible { outline: 2px solid var(--cqm-series-b); outline-offset: 3px; }
-[hidden] { display: none !important; }
-h1, h2, h3, p { margin: 0; }
-h2 { font-size: 19px; line-height: 1.3; }
-h3 { font-size: 15px; line-height: 1.4; }
-.cqm-page { padding: clamp(12px, 2.2vw, 28px); }
-.cqm-panel {
-  background: var(--cqm-surface); border: 1px solid var(--cqm-line);
-  border-radius: 13px; min-width: 0; padding: clamp(13px, 1.8vw, 21px);
-}
-.cqm-muted { color: var(--cqm-muted); }
-.cqm-number { font-variant-numeric: tabular-nums; }
-.cqm-badge {
-  display: inline-flex; align-items: center; gap: 5px; width: fit-content;
-  border: 1px solid var(--cqm-line); border-radius: 999px;
-  padding: 2px 8px; font-size: 11px; line-height: 1.6; font-weight: 700;
-}
-.cqm-chip {
-  background: color-mix(in srgb, var(--cqm-accent) 13%, var(--cqm-surface));
-  border-color: color-mix(in srgb, var(--cqm-accent) 38%, var(--cqm-line));
-}
-.cqm-bar { display: flex; height: 12px; border-radius: 5px; overflow: hidden; background: var(--cqm-remaining); }
-.cqm-bar span { height: 100%; }
-.cqm-key { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 2px; }
-.cqm-code { font: .94em/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
-.cqm-scroll { overflow-x: auto; }
-.cqm-empty { padding: 18px 0; color: var(--cqm-muted); }
-.cqm-member-track {
-  position: relative; padding-top: 22px; min-width: 0; --cqm-member-line: #b91c1c;
-}
-.cqm-member-rail { height: 12px; border-radius: 4px; background: var(--cqm-remaining); overflow: hidden; }
-.cqm-member-fill { height: 100%; border-radius: 4px; }
-.cqm-red-marker {
-  position: absolute; inset-block: 18px -4px; left: var(--cqm-red-position);
-  border-left: 2px dashed var(--cqm-member-line); transform: translateX(-50%);
-}
-.cqm-red-label {
-  position: absolute; top: 0; left: clamp(36px, var(--cqm-red-position), calc(100% - 36px));
-  transform: translateX(-50%); white-space: nowrap; font-size: 10px; line-height: 1.4;
-  font-weight: 750; color: var(--cqm-member-line); padding: 0 5px;
-  border: 1px solid color-mix(in srgb, var(--cqm-member-line) 40%, transparent);
-  border-radius: 999px;
-}
-.cqm-member-badge { background: color-mix(in srgb, var(--cqm-status-color) 9%, var(--cqm-surface)); }
-[data-member-status="exceeded"] { --cqm-status-color: #b91c1c; }
-[data-member-status="approaching"] { --cqm-status-color: #a84a15; }
-[data-member-status="pace"] { --cqm-status-color: #8a590d; }
-[data-member-status="ok"] { --cqm-status-color: var(--cqm-accent-ink); }
-[data-member-status="unknown"] { --cqm-status-color: var(--cqm-muted); }
-.cqm-member-badge[data-member-status] {
-  color: var(--cqm-status-color);
-  border-color: color-mix(in srgb, var(--cqm-status-color) 38%, var(--cqm-line));
-}
-@media (prefers-color-scheme: dark) {
-  .cqm-member-track { --cqm-member-line: #ff9292; }
-  [data-member-status="exceeded"] { --cqm-status-color: #ff9191; }
-  [data-member-status="approaching"] { --cqm-status-color: #ffab7c; }
-  [data-member-status="pace"] { --cqm-status-color: #ffc471; }
-}
+      <div id="preview-dashboard" class="cqm-preview cqm-number" aria-label="成员周额度看板参考样例">
+      <header class="cqm-preview-header">
+        <div class="cqm-brand"><span class="cqm-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 14l4-5 4 3 4-7"/><path d="M15 5h3v3"/></svg></span>
+        <div><h3>Codex 成员周额度监控</h3><p>示例数据 · PLUS</p></div></div>
+        <a href="#redline" class="cqm-inline-link">试调成员红线</a>
+      </header>
+      <div class="cqm-preview-kpis">
+        <section class="cqm-panel cqm-preview-kpi"><h4>全账号本周已用</h4><strong>78.0%</strong>
+          <div class="cqm-bar" aria-hidden="true"><span style="width:27.4000%;background:#3b82f6"></span><span style="width:22.6000%;background:#8b5cf6"></span><span style="width:16.4000%;background:#06b6d4"></span><span style="width:6.6000%;background:#ec4899"></span><span style="width:5.0000%;background:#f59e0b"></span></div><p>距重置 2 天 12 小时 0 分 · 本周进度 64.3%</p></section>
+        <section class="cqm-panel cqm-preview-kpi"><h4>红线健康度</h4><strong class="cqm-preview-health" data-member-status="exceeded">1 超限 · 1 逼近</strong>
+          <p>共 4 位成员 · 1 节奏预警</p></section>
+        <section class="cqm-panel cqm-preview-kpi"><h4>单成员警戒红线</h4><strong>25%</strong><p>占账号总周额度</p></section>
+        <section class="cqm-panel cqm-preview-kpi"><h4>未统计端残差（Web / App）</h4><strong>5.0%</strong>
+          <span class="cqm-badge cqm-meta-pill">已校准 · $0.625 / 1%</span><p>占已用 6.4%</p></section>
+      </div>
+      <section class="cqm-panel cqm-preview-group"><h4>各成员周额度消耗监控（25% 警告红线）</h4>
+        <div id="preview-members" class="cqm-preview-rows">
+    <article class="cqm-preview-member" data-member-status="exceeded">
+      <header class="cqm-preview-identity">
+        <span class="cqm-preview-avatar" aria-hidden="true">林</span>
+        <div class="cqm-preview-metrics">
+          <h5>林工-Win台式机</h5><span class="cqm-badge cqm-preview-os">Windows</span><span class="cqm-badge cqm-member-badge" data-member-status="exceeded">超限 +2.4%</span>
+        </div>
+      </header>
+      <p class="cqm-preview-value"><strong>27.4%</strong><small>/ 25% 红线</small><br>超额 2.4%</p>
 
+    <div class="cqm-member-track" role="img" aria-label="27.4% 已用，25% 红线"
+         style="--cqm-red-position:71.4286%">
+      <div class="cqm-member-rail"><div class="cqm-member-fill" style="width:78.2857%;background:linear-gradient(90deg,#f97316,#dc2626 50%,#b91c1c)"></div></div>
+      <span class="cqm-red-marker" aria-hidden="true"></span><span class="cqm-red-label">25% 红线</span>
+      <div class="cqm-preview-scale" aria-hidden="true"><span>0%</span><span>25%</span><span>35.0%</span></div>
+    </div>
+      <p class="cqm-preview-meta"><span>等价成本 $17.13</span><span>占已用池 35.1%</span><span>8 个会话</span><span>刚刚同步</span></p>
+    </article>
+    <article class="cqm-preview-member" data-member-status="approaching">
+      <header class="cqm-preview-identity">
+        <span class="cqm-preview-avatar" aria-hidden="true">陈</span>
+        <div class="cqm-preview-metrics">
+          <h5>陈工-Win工作站</h5><span class="cqm-badge cqm-preview-os">Windows</span><span class="cqm-badge cqm-member-badge" data-member-status="approaching">逼近红线</span>
+        </div>
+      </header>
+      <p class="cqm-preview-value"><strong>22.6%</strong><small>/ 25% 红线</small><br>剩 2.4%</p>
 
-/* Dashboard palette is scoped so the product introduction and Orca can keep their own themes. */
-.cqm-page {
-  color-scheme: light;
-  --cqm-canvas: light-dark(#f8fafc, #090d16);
-  --cqm-aura: light-dark(rgba(59, 130, 246, .09), rgba(99, 102, 241, .14));
-  --cqm-surface: light-dark(#fff, #111827);
-  --cqm-line: light-dark(rgba(15, 23, 42, .08), rgba(255, 255, 255, .09));
-  --cqm-ink: light-dark(#0f172a, #f1f5f9);
-  --cqm-muted: light-dark(#64748b, #a4b2c4);
-  --cqm-accent: #2563eb;
-  --cqm-accent-ink: light-dark(#1d4ed8, #a5b4fc);
-  --cqm-accent-bg: light-dark(#eef2ff, #21284c);
-  --cqm-series-a: #3b82f6;
-  --cqm-series-b: #8b5cf6;
-  --cqm-series-c: #06b6d4;
-  --cqm-series-d: #ec4899;
-  --cqm-residual: #f59e0b;
-  --cqm-unknown: light-dark(#7d8da3, #9aabc3);
-  --cqm-remaining: light-dark(rgba(15, 23, 42, .07), rgba(255, 255, 255, .09));
-  --cqm-solo: light-dark(#0f766e, #5eead4);
-  --cqm-positive: light-dark(#087755, #6ee7b7);
-  --cqm-neutral: light-dark(#f5f7fb, #182235);
-  --cqm-elevation: 0 1px 2px light-dark(rgba(15, 23, 42, .04), rgba(0, 0, 0, .22));
-  --cqm-depth: 0 10px 28px -16px light-dark(rgba(15, 23, 42, .08), rgba(0, 0, 0, .7));
-  background: radial-gradient(ellipse 90% 340px at 50% -110px, var(--cqm-aura), transparent 72%), var(--cqm-canvas);
-  color: var(--cqm-ink);
-  padding: clamp(16px, 3.1vw, 48px) clamp(14px, 3vw, 44px) 22px;
-}
-@media (prefers-color-scheme: dark) {
-  .cqm-page:not([data-cqm-theme]) { color-scheme: dark; }
-}
-.cqm-page[data-cqm-theme="dark"] { color-scheme: dark; }
-.cqm-page[data-cqm-theme="light"] { color-scheme: light; }
-.cqm-shell { max-width: 1120px; margin-inline: auto; }
-.cqm-page .cqm-panel {
-  background: var(--cqm-surface); border: 1px solid var(--cqm-line);
-  border-radius: 16px; padding: 18px 20px; box-shadow: var(--cqm-elevation), var(--cqm-depth);
-}
-.cqm-header { display: flex; align-items: center; justify-content: space-between; gap: 13px 24px; flex-wrap: wrap; margin-bottom: 22px; }
-.cqm-identity { display: flex; gap: 12px; align-items: center; min-width: 0; }
-.cqm-identity &gt; div { min-width: 0; }
-.cqm-mark {
-  display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px;
-  border-radius: 13px; color: #fff; background: linear-gradient(145deg, #3b82f6, #4f46e5 85%);
-  box-shadow: 0 4px 10px -3px rgba(79, 70, 229, .55), inset 0 1px 1px rgba(255, 255, 255, .28);
-}
-.cqm-mark svg { width: 22px; height: 22px; }
-.cqm-header h1 { font-size: clamp(20px, 2.4vw, 26px); font-weight: 740; letter-spacing: -.025em; line-height: 1.18; overflow-wrap: anywhere; }
-.cqm-actions, .cqm-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.cqm-meta { margin-top: 4px; font-size: 11.5px; color: var(--cqm-muted); gap: 5px 7px; }
-.cqm-meta &gt; span:not(:first-child)::before { content: "·"; margin-inline-end: 7px; opacity: .72; }
-.cqm-source { display: inline-flex; align-items: center; gap: 5px; }
-.cqm-source::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%;
-  background: var(--cqm-unknown);
-}
-.cqm-source[data-live="true"]::before {
-  background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .15); animation: cqm-live 2s ease-out 3;
-}
-@keyframes cqm-live { 70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } }
-.cqm-action, .cqm-stepper button {
-  min-height: 36px; padding: 6px 11px; border-radius: 999px; font-size: 12px;
-  transition: background .15s, box-shadow .15s, transform .15s, border-color .15s;
-}
-.cqm-action svg, .cqm-stepper svg { width: 15px; height: 15px; flex-shrink: 0; }
-.cqm-action-primary {
-  padding-inline: 13px; color: #fff; border-color: transparent;
-  background: light-dark(#0f172a, #4446cf);
-  box-shadow: 0 3px 8px -5px rgba(30, 41, 59, .8);
-}
-.cqm-action-primary:hover {
-  transform: translateY(-1px); border-color: transparent; background: light-dark(#24334c, #5054dc);
-  box-shadow: 0 6px 13px -6px rgba(37, 50, 112, .75);
-}
-.cqm-action-icon { width: 36px; padding: 0; }
-.cqm-action [data-cqm-icon="moon"] { display: block; }
-.cqm-action [data-cqm-icon="sun"] { display: none; }
-.cqm-page[data-theme-current="dark"] [data-cqm-icon="moon"] { display: none; }
-.cqm-page[data-theme-current="dark"] [data-cqm-icon="sun"] { display: block; }
-.cqm-source-message, .cqm-copy-status { margin: -8px 0 12px; color: var(--cqm-muted); font-size: 12px; overflow-wrap: anywhere; }
-.cqm-source-message:empty, .cqm-copy-status:empty { display: none; }
-.cqm-copy-fallback {
-  display: block; width: 100%; min-width: 0; min-height: 100px; margin-bottom: 12px; padding: 10px;
-  color: inherit; background: var(--cqm-surface); border: 1px solid var(--cqm-line); border-radius: 8px;
-}
-.cqm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
-.cqm-kpi { display: grid; align-content: start; gap: 7px; }
-.cqm-kpi h2 { color: var(--cqm-muted); font-size: 12px; font-weight: 700; letter-spacing: .035em; }
-.cqm-kpi-value { font-size: clamp(30px, 3vw, 34px); font-weight: 740; line-height: 1.08; letter-spacing: -.055em; white-space: nowrap; }
-.cqm-kpi p { font-size: 11.5px; }
-.cqm-kpi .cqm-bar { height: 8px; border-radius: 999px; }
-.cqm-support { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
-.cqm-kpi-note { overflow-wrap: anywhere; }
-.cqm-health { font-size: clamp(15px, 2vw, 18px); font-weight: 740; min-height: 29px; }
-.cqm-page [data-member-status="exceeded"] { --cqm-status-color: light-dark(#b91c1c, #fca5a5); }
-.cqm-page [data-member-status="approaching"] { --cqm-status-color: light-dark(#b34718, #fdba9b); }
-.cqm-page [data-member-status="pace"] { --cqm-status-color: light-dark(#88560c, #fbd38d); }
-.cqm-page [data-member-status="ok"] { --cqm-status-color: var(--cqm-positive); }
-.cqm-health[data-member-status] { color: var(--cqm-status-color); }
-.cqm-page .cqm-chip { color: var(--cqm-accent-ink); background: var(--cqm-accent-bg); border-color: transparent; }
-.cqm-members { margin-top: 15px; }
-.cqm-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 7px 16px; flex-wrap: wrap; margin-bottom: 13px; }
-.cqm-section-heading h2 { font-size: 17px; font-weight: 740; letter-spacing: -.02em; }
-.cqm-section-heading p { font-size: 12px; }
-.cqm-members &gt; .cqm-section-heading { align-items: center; }
-.cqm-member-controls, .cqm-limit-control, .cqm-stepper { display: flex; align-items: center; gap: 7px; }
-.cqm-limit-control { color: var(--cqm-muted); font-size: 12px; font-weight: 650; }
-.cqm-stepper { gap: 0; border: 1px solid var(--cqm-line); border-radius: 10px; background: var(--cqm-neutral); }
-.cqm-stepper button { min-width: 29px; min-height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; }
-.cqm-stepper button:hover { background: var(--cqm-accent-bg); color: var(--cqm-accent-ink); }
-.cqm-stepper input {
-  width: 43px; min-height: 30px; text-align: center; border: 0; border-inline: 1px solid var(--cqm-line); border-radius: 0;
-  padding: 0 2px; color: var(--cqm-ink); background: var(--cqm-surface); appearance: textfield; font-weight: 700;
-}
-.cqm-stepper input::-webkit-inner-spin-button, .cqm-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
-.cqm-limit-note { margin: -2px 0 8px; font-size: 12px; }
-.cqm-member-rows { display: grid; gap: 8px; }
-.cqm-member {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px;
-  padding: 16px 18px; border-radius: 14px; border: 1px solid var(--cqm-line);
-  background: var(--cqm-surface); transition: transform .15s, box-shadow .15s, border-color .15s;
-}
-.cqm-member:hover {
-  border-color: color-mix(in srgb, var(--cqm-status-color) 28%, var(--cqm-line));
-  box-shadow: var(--cqm-depth);
-}
-.cqm-member[data-member-status="exceeded"] {
-  border-color: transparent;
-  background: linear-gradient(light-dark(#fff7f7, #211b27), light-dark(#fff7f7, #211b27)) padding-box,
-    linear-gradient(105deg, rgba(239, 68, 68, .55), rgba(239, 68, 68, .10) 74%) border-box;
-}
-.cqm-member[data-member-status="approaching"] {
-  border-color: color-mix(in srgb, #f97316 21%, var(--cqm-line));
-  background: linear-gradient(105deg, color-mix(in srgb, #f97316 5%, var(--cqm-surface)), var(--cqm-surface) 80%);
-}
-.cqm-member-head, .cqm-member-meta, .cqm-inline-metrics { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-width: 0; }
-.cqm-member-head { flex-wrap: nowrap; gap: 9px; }
-.cqm-avatar {
-  flex: 0 0 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  color: var(--cqm-status-color); background: color-mix(in srgb, var(--cqm-row-hue) 13%, var(--cqm-surface));
-  border: 1px solid color-mix(in srgb, var(--cqm-row-hue) 16%, var(--cqm-line)); font-size: 16px; font-weight: 740;
-}
-.cqm-member-meta h3 { overflow-wrap: anywhere; font-size: 15.5px; font-weight: 740; letter-spacing: -.015em; }
-.cqm-os { background: var(--cqm-neutral); padding: 1px 6px; }
-.cqm-member-metric { display: grid; justify-items: end; gap: 2px; white-space: nowrap; }
-.cqm-member-number { font-size: 24px; line-height: 1; letter-spacing: -.045em; }
-.cqm-member[data-member-status] .cqm-member-number {
-  color: color-mix(in srgb, var(--cqm-row-hue) 57%, var(--cqm-ink));
-}
-.cqm-member[data-member-status="exceeded"] .cqm-member-number { color: var(--cqm-status-color); }
-.cqm-member-context, .cqm-member-footer, .cqm-member-remaining { font-size: 11.5px; color: var(--cqm-muted); }
-.cqm-member-context { margin-inline-start: 5px; }
-.cqm-member-remaining { font-weight: 650; }
-.cqm-member[data-member-status="exceeded"] .cqm-member-remaining { color: var(--cqm-status-color); }
-.cqm-member-footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; font-size: 12px; }
-.cqm-member-footer &gt; span + span::before { content: "·"; color: var(--cqm-muted); margin-inline-end: 6px; }
-.cqm-member-footer [data-pace] { color: var(--cqm-status-color); }
-.cqm-heartbeat { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.cqm-heartbeat .cqm-key { width: 6px; height: 6px; flex-basis: 6px; border-radius: 50%; }
-.cqm-heartbeat.is-stale { color: light-dark(#a34d16, #fdba9b); }
-.cqm-member-track {
-  grid-column: 1 / -1; padding-top: 18px; padding-bottom: 14px;
-  --cqm-member-line: light-dark(#dc2626, #fb9191);
-}
-.cqm-member-rail { height: 14px; overflow: visible; border-radius: 999px; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .08); }
-.cqm-member-fill { border-radius: 999px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .33); }
-.cqm-member:is([data-member-status="exceeded"], [data-member-status="approaching"]) .cqm-member-fill {
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .33), 0 0 12px rgba(239, 68, 68, .35);
-}
-.cqm-red-marker { inset-block: 14px 12px; }
-.cqm-red-label {
-  top: -1px; left: clamp(43px, var(--cqm-red-position), calc(100% - 43px));
-  background: color-mix(in srgb, var(--cqm-member-line) 7%, var(--cqm-surface));
-}
-.cqm-track-scale { position: absolute; inset: auto 0 0; font-size: 9.5px; line-height: 1.15; color: var(--cqm-muted); }
-.cqm-track-scale span:nth-child(2) { position: absolute; left: clamp(36px, var(--cqm-red-position), calc(100% - 36px)); transform: translateX(-50%); }
-.cqm-track-scale span:last-child { float: right; }
-.cqm-member-hint { margin-top: 10px; color: var(--cqm-muted); font-size: 12px; }
-.cqm-sections { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 12px; }
-.cqm-overview { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
-.cqm-donut-layout { display: grid; grid-template-columns: minmax(92px, 150px) minmax(0,1fr); align-items: center; gap: 12px; }
-.cqm-donut { display: block; width: 100%; }
-.cqm-donut circle[data-slice] { cursor: help; }
-.cqm-donut circle[data-slice]:hover, .cqm-donut circle[data-slice]:focus { stroke-width: 8.4; outline: none; }
-.cqm-donut-main { font-size: 16px; font-weight: 740; letter-spacing: -.75px; fill: var(--cqm-ink); }
-.cqm-donut-sub { font-size: 5.1px; fill: var(--cqm-muted); }
-.cqm-chart-note { min-height: 1.55em; color: var(--cqm-muted); font-size: 11.5px; overflow-wrap: anywhere; }
-.cqm-legend { display: grid; gap: 4px; }
-.cqm-legend-row, .cqm-labeled-key { display: flex; gap: 7px; align-items: center; min-width: 0; }
-.cqm-legend-row { justify-content: space-between; }
-.cqm-labeled-key { overflow-wrap: anywhere; }
-.cqm-legend-row strong { flex-shrink: 0; }
-.cqm-legend-pill { padding: 2px 8px; background: var(--cqm-neutral); border-radius: 999px; font-size: 11.5px; }
-.cqm-legend-pill .cqm-key { border-radius: 50%; width: 7px; height: 7px; flex-basis: 7px; }
-.cqm-alerts { display: grid; gap: 6px; margin-bottom: 8px; }
-.cqm-alerts:empty { display: none; }
-.cqm-alert {
-  --cqm-alert-tone: var(--cqm-series-a);
-  display: flex; align-items: baseline; gap: 7px; overflow-wrap: anywhere; font-size: 12px;
-  padding: 6px 9px; border-radius: 8px;
-  background: color-mix(in srgb, var(--cqm-alert-tone) 7%, var(--cqm-surface));
-}
-.cqm-alert.warning { --cqm-alert-tone: var(--cqm-residual); }
-.cqm-alert.critical { --cqm-alert-tone: #ef4444; }
-.cqm-alert strong { flex-shrink: 0; }
-.cqm-alert strong::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-inline-end: 5px; background: var(--cqm-alert-tone); vertical-align: .12em; }
-.cqm-alert-ok { padding: 10px; border-radius: 9px; font-size: 12px; background: var(--cqm-neutral); color: var(--cqm-muted); }
-.cqm-alert-ok[data-safe="true"] { color: var(--cqm-positive); background: color-mix(in srgb, #10b981 8%, var(--cqm-surface)); }
-.cqm-calibration-event { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--cqm-line); color: var(--cqm-muted); font-size: 11.5px; overflow-wrap: anywhere; }
-.cqm-page .cqm-details { padding-block: 0; }
-.cqm-details &gt; summary { display: flex; align-items: center; gap: 8px; min-height: 49px; cursor: pointer; font-weight: 710; list-style: none; }
-.cqm-details &gt; summary::-webkit-details-marker { display: none; }
-.cqm-details &gt; summary svg { margin-left: auto; width: 16px; height: 16px; flex-shrink: 0; color: var(--cqm-muted); transition: transform .18s ease; }
-.cqm-details &gt; summary .cqm-badge { color: var(--cqm-muted); background: var(--cqm-neutral); }
-.cqm-details[open] &gt; summary { margin-bottom: 12px; border-bottom: 1px solid var(--cqm-line); }
-.cqm-details[open] &gt; summary svg { transform: rotate(180deg); }
-.cqm-details[open] { padding-bottom: 18px; }
-.cqm-details h3 { margin: 12px 0 4px; }
-.cqm-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
-.cqm-footer .cqm-action { min-height: 33px; color: var(--cqm-muted); background: transparent; }
-.cqm-table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
-.cqm-table th { font-size: 11px; color: var(--cqm-muted); font-weight: 680; }
-.cqm-table td, .cqm-table th { padding: 9px; border-bottom: 1px solid var(--cqm-line); vertical-align: top; }
-.cqm-table th:first-child, .cqm-table td:first-child { padding-left: 2px; }
-.cqm-table th:last-child, .cqm-table td:last-child { padding-right: 2px; }
-.cqm-table tbody tr:last-child td { border-bottom: 0; }
-.cqm-table .cqm-name { font-weight: 720; overflow-wrap: anywhere; }
-.cqm-table .cqm-subrow { display: block; margin-top: 3px; font-size: 11px; color: var(--cqm-muted); }
-.cqm-table .cqm-badge { margin-top: 4px; }
-.cqm-nowrap { white-space: nowrap; }
-.cqm-status { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.cqm-status .cqm-key { border-radius: 50%; width: 7px; height: 7px; flex-basis: 7px; }
-.cqm-model-layout { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 2.3fr); gap: 18px; }
-.cqm-model-bars { display: grid; align-content: start; gap: 11px; min-width: 0; }
-.cqm-model-bars .cqm-bar { height: 7px; margin-top: 4px; }
-.cqm-chart { display: block; width: 100%; min-width: 535px; }
-.cqm-chart text { fill: var(--cqm-muted); font: 11px system-ui, sans-serif; }
-.cqm-chart [data-bucket]:focus { outline: none; stroke: var(--cqm-ink); stroke-dasharray: 3 2; }
-.cqm-timeline-legend { display: flex; flex-wrap: wrap; gap: 6px 15px; margin-top: 7px; font-size: 12px; }
-.cqm-footnote { font-size: 12px; color: var(--cqm-muted); margin-top: 7px; }
-@media (max-width: 820px) {
-  .cqm-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
-@media (max-width: 710px) {
-  .cqm-overview { grid-template-columns: minmax(0,1fr); }
-}
-@media (max-width: 560px) {
-  .cqm-page .cqm-panel { padding: 13px 12px; }
-  .cqm-page .cqm-details { padding-block: 0; }
-  .cqm-page .cqm-details[open] { padding-bottom: 13px; }
-  .cqm-header { margin-bottom: 15px; }
-  .cqm-kpis, .cqm-overview { gap: 8px; }
-  .cqm-member { padding: 10px; row-gap: 7px; }
-  .cqm-member-context { display: block; margin-inline-start: 0; }
-  .cqm-member-meta h3 { flex-basis: 100%; }
-  .cqm-member-number { font-size: 22px; }
-  .cqm-model-layout { grid-template-columns: minmax(0,1fr); }
-  .cqm-device-table { min-width: 575px; }
-  .cqm-model-table { min-width: 385px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cqm-page * { animation: none !important; transition: none !important; }
-}
-&lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
+    <div class="cqm-member-track" role="img" aria-label="22.6% 已用，25% 红线"
+         style="--cqm-red-position:71.4286%">
+      <div class="cqm-member-rail"><div class="cqm-member-fill" style="width:64.5714%;background:linear-gradient(90deg,#10b981 0.00%,#10b981 30.97%,#06b6d4 47.57%,#eab308 68.58%,#f59e0b 79.65%,#f97316 95.13%,rgb(240,91,27))"></div></div>
+      <span class="cqm-red-marker" aria-hidden="true"></span><span class="cqm-red-label">25% 红线</span>
+      <div class="cqm-preview-scale" aria-hidden="true"><span>0%</span><span>25%</span><span>35.0%</span></div>
+    </div>
+      <p class="cqm-preview-meta"><span>日均可用 0.96%/天</span><span class="cqm-preview-pace">按当前节奏预计达 35.2%</span><span>等价成本 $14.13</span><span>占已用池 29.0%</span><span>5 个会话</span><span>已同步</span></p>
+    </article>
+    <article class="cqm-preview-member" data-member-status="pace">
+      <header class="cqm-preview-identity">
+        <span class="cqm-preview-avatar" aria-hidden="true">王</span>
+        <div class="cqm-preview-metrics">
+          <h5>王工-Mac主力</h5><span class="cqm-badge cqm-preview-os">macOS</span><span class="cqm-badge cqm-member-badge" data-member-status="pace">节奏预警</span>
+        </div>
+      </header>
+      <p class="cqm-preview-value"><strong>16.4%</strong><small>/ 25% 红线</small><br>剩 8.6%</p>
 
-&lt;main class="cqm-page" id="dashboard-page"&gt;
- &lt;div class="cqm-shell"&gt;
-  &lt;header class="cqm-header"&gt;
-    &lt;div class="cqm-identity"&gt;
-      &lt;span class="cqm-mark" aria-hidden="true"&gt;&lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="M4 18h16M6 14l4-5 4 3 4-7"/&gt;&lt;path d="M15 5h3v3"/&gt;&lt;/svg&gt;&lt;/span&gt;
-      &lt;div&gt;
-        &lt;h1&gt;Codex 成员周额度监控&lt;/h1&gt;
-        &lt;p class="cqm-meta"&gt;&lt;span id="source" class="cqm-source" hidden&gt;&lt;/span&gt;&lt;span id="plan" hidden&gt;&lt;/span&gt;&lt;span id="timestamp"&gt;等待读取数据&lt;/span&gt;&lt;/p&gt;
-      &lt;/div&gt;
-    &lt;/div&gt;
-    &lt;div class="cqm-actions"&gt;
-      &lt;button type="button" class="cqm-action cqm-action-primary" id="copy-broadcast"&gt;
-        &lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;rect x="8" y="8" width="12" height="12" rx="2"/&gt;&lt;path d="M16 5V4H6a2 2 0 0 0-2 2v10h1"/&gt;&lt;/svg&gt;复制群播报
-      &lt;/button&gt;
-      &lt;button type="button" class="cqm-action" id="refresh" hidden&gt;
-        &lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/&gt;&lt;/svg&gt;刷新
-      &lt;/button&gt;
-      &lt;button type="button" class="cqm-action cqm-action-icon" id="theme-toggle" aria-label="切换深色主题" title="切换深色主题"&gt;
-        &lt;svg data-cqm-icon="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="M20.6 15.2A8.7 8.7 0 0 1 8.8 3.4a9 9 0 1 0 11.8 11.8Z"/&gt;&lt;/svg&gt;
-        &lt;svg data-cqm-icon="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"&gt;&lt;circle cx="12" cy="12" r="4"/&gt;&lt;path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/&gt;&lt;/svg&gt;
-      &lt;/button&gt;
-    &lt;/div&gt;
-  &lt;/header&gt;
-  &lt;p id="message" class="cqm-source-message" role="status"&gt;&lt;/p&gt;
-  &lt;p id="broadcast-status" class="cqm-copy-status" role="status"&gt;&lt;/p&gt;
-  &lt;textarea id="broadcast-fallback" class="cqm-copy-fallback" aria-label="可手动复制的群播报" readonly hidden&gt;&lt;/textarea&gt;
-  &lt;noscript&gt;&lt;p class="cqm-panel"&gt;启用 JavaScript 以查看图表并读取本地 JSON。&lt;/p&gt;&lt;/noscript&gt;
-  &lt;div class="cqm-kpis"&gt;
-    &lt;section class="cqm-panel cqm-kpi"&gt;
-      &lt;h2&gt;全账号本周已用&lt;/h2&gt;
-      &lt;div class="cqm-kpi-value cqm-number" id="weekly-used"&gt;—&lt;/div&gt;
-      &lt;div class="cqm-bar" id="weekly-bar"&gt;&lt;/div&gt;
-      &lt;p class="cqm-muted cqm-support"&gt;&lt;span id="weekly-reset"&gt;重置倒计时 —&lt;/span&gt;&lt;span id="week-progress"&gt;本周进度 —&lt;/span&gt;&lt;/p&gt;
-    &lt;/section&gt;
-    &lt;section class="cqm-panel cqm-kpi"&gt;
-      &lt;h2&gt;红线健康度&lt;/h2&gt;
-      &lt;div id="member-health" class="cqm-number cqm-health" aria-live="polite"&gt;—&lt;/div&gt;
-      &lt;p id="member-health-note" class="cqm-muted"&gt;&lt;/p&gt;
-    &lt;/section&gt;
-    &lt;section class="cqm-panel cqm-kpi"&gt;
-      &lt;h2&gt;单成员警戒红线&lt;/h2&gt;
-      &lt;div class="cqm-kpi-value cqm-number" id="member-limit-kpi"&gt;25%&lt;/div&gt;
-      &lt;p class="cqm-muted"&gt;占账号总周额度&lt;/p&gt;
-    &lt;/section&gt;
-    &lt;section class="cqm-panel cqm-kpi"&gt;
-      &lt;h2&gt;未统计端残差（Web / App）&lt;/h2&gt;
-      &lt;div class="cqm-kpi-value cqm-number" id="residual"&gt;—&lt;/div&gt;
-      &lt;p class="cqm-muted cqm-support"&gt;&lt;span id="calibration" class="cqm-badge cqm-chip"&gt;&lt;/span&gt;&lt;span id="residual-share"&gt;占已用 —&lt;/span&gt;&lt;/p&gt;
-    &lt;/section&gt;
-  &lt;/div&gt;
-  &lt;section class="cqm-panel cqm-members" aria-labelledby="member-heading"&gt;
-    &lt;header class="cqm-section-heading"&gt;
-      &lt;h2 id="member-heading"&gt;各成员周额度消耗监控（25% 警告红线）&lt;/h2&gt;
-      &lt;div class="cqm-member-controls"&gt;
-        &lt;label class="cqm-limit-control" for="member-limit"&gt;成员红线 (%)&lt;/label&gt;
-        &lt;span class="cqm-stepper"&gt;
-          &lt;button type="button" id="decrease-limit" aria-label="降低成员红线"&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"&gt;&lt;path d="M6 12h12"/&gt;&lt;/svg&gt;&lt;/button&gt;
-          &lt;input id="member-limit" class="cqm-number" type="number" inputmode="decimal" min="5" max="100" step="any" value="25"&gt;
-          &lt;button type="button" id="increase-limit" aria-label="提高成员红线"&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"&gt;&lt;path d="M6 12h12m-6-6v12"/&gt;&lt;/svg&gt;&lt;/button&gt;
-        &lt;/span&gt;
-      &lt;/div&gt;
-    &lt;/header&gt;
-    &lt;p class="cqm-muted cqm-limit-note" id="member-limit-note" hidden&gt;正在试算本页红线。&lt;/p&gt;
-    &lt;div id="member-rows" class="cqm-member-rows"&gt;&lt;/div&gt;
-    &lt;p id="single-member-hint" class="cqm-member-hint" hidden&gt;其他成员运行安装脚本上报后，将自动在此按周消耗降序展示。&lt;/p&gt;
-    &lt;p id="no-devices" class="cqm-empty" hidden&gt;尚无成员用量。可导入 summary.json 查看。&lt;/p&gt;
-  &lt;/section&gt;
-  &lt;div class="cqm-sections"&gt;
-    &lt;div class="cqm-overview"&gt;
-      &lt;section class="cqm-panel"&gt;
-        &lt;header class="cqm-section-heading"&gt;&lt;h2&gt;已用周额度归因&lt;/h2&gt;&lt;/header&gt;
-        &lt;div class="cqm-donut-layout"&gt;&lt;div id="donut"&gt;&lt;/div&gt;&lt;div id="device-legend" class="cqm-legend"&gt;&lt;/div&gt;&lt;/div&gt;
-        &lt;p id="donut-note" class="cqm-chart-note"&gt;&lt;/p&gt;
-      &lt;/section&gt;
-      &lt;section class="cqm-panel"&gt;
-        &lt;header class="cqm-section-heading"&gt;&lt;h2&gt;告警与校准动态&lt;/h2&gt;&lt;/header&gt;
-        &lt;div id="alerts" class="cqm-alerts" aria-label="额度预警"&gt;&lt;/div&gt;
-        &lt;p id="no-alerts" class="cqm-alert-ok" hidden&gt;当前没有额度预警。&lt;/p&gt;
-        &lt;p id="calibration-event" class="cqm-calibration-event"&gt;&lt;/p&gt;
-      &lt;/section&gt;
-    &lt;/div&gt;
-    &lt;details id="model-details" class="cqm-panel cqm-details"&gt;
-      &lt;summary&gt;模型消耗与缓存明细 &lt;span id="model-count" class="cqm-badge cqm-number"&gt;&lt;/span&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="m6 9 6 6 6-6"/&gt;&lt;/svg&gt;&lt;/summary&gt;
-      &lt;p class="cqm-muted cqm-inline-metrics"&gt;&lt;span id="cost"&gt;&lt;/span&gt;&lt;span id="traffic"&gt;&lt;/span&gt;&lt;span id="cache"&gt;&lt;/span&gt;&lt;/p&gt;
-      &lt;header class="cqm-section-heading"&gt;&lt;h2&gt;模型分布&lt;/h2&gt;&lt;p class="cqm-muted"&gt;按监控设备的等价加权成本&lt;/p&gt;&lt;/header&gt;
-      &lt;p id="no-models" class="cqm-empty" hidden&gt;当前没有模型用量记录。&lt;/p&gt;
-      &lt;div id="model-layout" class="cqm-model-layout"&gt;
-        &lt;div id="model-bars" class="cqm-model-bars"&gt;&lt;/div&gt;
-        &lt;div class="cqm-scroll"&gt;
-          &lt;table class="cqm-table cqm-model-table"&gt;
-            &lt;thead&gt;&lt;tr&gt;&lt;th scope="col"&gt;模型&lt;/th&gt;&lt;th scope="col"&gt;加权成本&lt;/th&gt;&lt;th scope="col"&gt;成本占比&lt;/th&gt;&lt;th scope="col"&gt;账号百分点&lt;/th&gt;&lt;th scope="col"&gt;Token&lt;/th&gt;&lt;th scope="col"&gt;轮次&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
-            &lt;tbody id="model-rows"&gt;&lt;/tbody&gt;
-          &lt;/table&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
-      &lt;h3&gt;成员 Token 明细&lt;/h3&gt;
-      &lt;div id="device-table" class="cqm-scroll"&gt;
-        &lt;table class="cqm-table cqm-device-table"&gt;
-          &lt;thead&gt;&lt;tr&gt;&lt;th scope="col"&gt;成员 / 平台&lt;/th&gt;&lt;th scope="col"&gt;状态&lt;/th&gt;&lt;th scope="col"&gt;占已用&lt;/th&gt;&lt;th scope="col"&gt;账号百分点&lt;/th&gt;&lt;th scope="col"&gt;加权成本&lt;/th&gt;&lt;th scope="col"&gt;Token 分布&lt;/th&gt;&lt;th scope="col"&gt;会话 / 轮次&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
-          &lt;tbody id="device-rows"&gt;&lt;/tbody&gt;
-        &lt;/table&gt;
-      &lt;/div&gt;
-      &lt;p id="no-token-details" class="cqm-empty" hidden&gt;尚无成员 Token 记录。&lt;/p&gt;
-    &lt;/details&gt;
-    &lt;details id="timeline-details" class="cqm-panel cqm-details"&gt;
-      &lt;summary&gt;7 天并发趋势图 &lt;span id="timeline-count" class="cqm-badge cqm-number"&gt;&lt;/span&gt;&lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="m6 9 6 6 6-6"/&gt;&lt;/svg&gt;&lt;/summary&gt;
-      &lt;header class="cqm-section-heading"&gt;&lt;h2&gt;成员并发时间线&lt;/h2&gt;&lt;p class="cqm-muted"&gt;堆叠柱为成员等价加权成本，折线为官方周额度&lt;/p&gt;&lt;/header&gt;
-      &lt;div id="timeline" class="cqm-scroll"&gt;&lt;/div&gt;
-      &lt;div id="timeline-legend" class="cqm-timeline-legend"&gt;&lt;/div&gt;
-      &lt;p id="timeline-detail" class="cqm-footnote"&gt;&lt;/p&gt;
-      &lt;h3&gt;校准诊断&lt;/h3&gt;
-      &lt;p id="calibration-note" class="cqm-muted cqm-kpi-note"&gt;&lt;/p&gt;
-      &lt;p id="primary" class="cqm-muted"&gt;&lt;/p&gt;
-    &lt;/details&gt;
-  &lt;/div&gt;
-  &lt;footer class="cqm-footer"&gt;
-    &lt;button type="button" class="cqm-action" id="import-json"&gt;
-      &lt;svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;path d="M12 15V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/&gt;&lt;/svg&gt;&lt;span id="pick"&gt;导入本地 JSON&lt;/span&gt;
-    &lt;/button&gt;
-    &lt;input type="file" id="file" aria-label="选择本地 summary.json" accept=".json,application/json" hidden&gt;
-  &lt;/footer&gt;
- &lt;/div&gt;
-&lt;/main&gt;
+    <div class="cqm-member-track" role="img" aria-label="16.4% 已用，25% 红线"
+         style="--cqm-red-position:71.4286%">
+      <div class="cqm-member-rail"><div class="cqm-member-fill" style="width:46.8571%;background:linear-gradient(90deg,#10b981 0.00%,#10b981 42.68%,#06b6d4 65.55%,#eab308 94.51%,rgb(238,171,9))"></div></div>
+      <span class="cqm-red-marker" aria-hidden="true"></span><span class="cqm-red-label">25% 红线</span>
+      <div class="cqm-preview-scale" aria-hidden="true"><span>0%</span><span>25%</span><span>35.0%</span></div>
+    </div>
+      <p class="cqm-preview-meta"><span>日均可用 3.44%/天</span><span class="cqm-preview-pace">按当前节奏预计达 25.5%</span><span>等价成本 $10.25</span><span>占已用池 21.0%</span><span>4 个会话</span><span>已同步</span></p>
+    </article>
+    <article class="cqm-preview-member" data-member-status="ok">
+      <header class="cqm-preview-identity">
+        <span class="cqm-preview-avatar" aria-hidden="true">周</span>
+        <div class="cqm-preview-metrics">
+          <h5>周工-Win笔记本</h5><span class="cqm-badge cqm-preview-os">Windows</span><span class="cqm-badge cqm-member-badge" data-member-status="ok">安全</span>
+        </div>
+      </header>
+      <p class="cqm-preview-value"><strong>6.6%</strong><small>/ 25% 红线</small><br>剩 18.4%</p>
 
-&lt;script type="application/json" id="cqm-data"&gt;{"summary":{"schema_version":"1.0","is_demo":true,"generated_at":"2027-01-02T12:00:00Z","generated_at_epoch":1798891200,"account":{"plan_type":"plus","primary_used_percent":42.0,"primary_resets_at":1798895100,"secondary_used_percent":78.0,"member_limit_percent":25.0,"total_monitored_cost_usd":45.625,"total_monitored_tokens":9490000,"total_monitored_events":280,"residual_quota_points":5.0,"residual_share_of_used_percent":6.41},"window":{"start_epoch":1798502400,"resets_at":1799107200,"resets_at_iso":"2027-01-05T00:00:00Z","seconds_remaining":216000,"elapsed_days":4.5,"remaining_days":2.5,"progress_percent":64.28571428571429,"window_minutes":10080},"calibration":{"status":"calibrated","confidence":"high","usd_per_percent":0.625,"manual_override":false,"note":"基于 6 段单机独跑窗口拟合，累计官方周额度增量为 14.0%。"},"devices":[{"id":"lin-win-desktop","member_name":"林工-Win台式机","display_name":"林工-Win台式机","os":"Windows","arch":"x86_64","window_aligned":true,"is_stale":false,"stale_hours_ago":0.08333333333333333,"last_seen_epoch":1798890900,"last_seen_iso":"2027-01-02T11:55:00Z","limit_status":"exceeded","member_limit_percent":25.0,"quota_remaining_to_limit":-2.4,"daily_budget_to_limit":0.0,"projected_quota_points":42.62222222222222,"will_exceed_at_current_pace":false,"share_of_used_percent":35.13,"share_of_monitored_percent":37.53,"sessions_counted":8,"weighted_cost_usd":17.125,"quota_points_used":27.4,"events_counted":142,"total_tokens":5180000,"uncached_input_tokens":1200000,"cached_input_tokens":3800000,"output_tokens":180000},{"id":"chen-win-workstation","member_name":"陈工-Win工作站","display_name":"陈工-Win工作站","os":"Windows","arch":"x86_64","window_aligned":true,"is_stale":false,"stale_hours_ago":0.2,"last_seen_epoch":1798890480,"last_seen_iso":"2027-01-02T11:48:00Z","limit_status":"approaching","member_limit_percent":25.0,"quota_remaining_to_limit":2.4,"daily_budget_to_limit":0.9599999999999994,"projected_quota_points":35.15555555555556,"will_exceed_at_current_pace":true,"share_of_used_percent":28.97,"share_of_monitored_percent":30.96,"sessions_counted":5,"weighted_cost_usd":14.125,"quota_points_used":22.6,"events_counted":72,"total_tokens":2520000,"uncached_input_tokens":600000,"cached_input_tokens":1800000,"output_tokens":120000},{"id":"wang-mac-main","member_name":"王工-Mac主力","display_name":"王工-Mac主力","os":"Darwin","arch":"arm64","window_aligned":true,"is_stale":false,"stale_hours_ago":0.3055555555555556,"last_seen_epoch":1798890100,"last_seen_iso":"2027-01-02T11:41:40Z","limit_status":"ok","member_limit_percent":25.0,"quota_remaining_to_limit":8.6,"daily_budget_to_limit":3.4400000000000004,"projected_quota_points":25.511111111111106,"will_exceed_at_current_pace":true,"share_of_used_percent":21.03,"share_of_monitored_percent":22.47,"sessions_counted":4,"weighted_cost_usd":10.25,"quota_points_used":16.4,"events_counted":40,"total_tokens":1290000,"uncached_input_tokens":300000,"cached_input_tokens":900000,"output_tokens":90000},{"id":"zhou-win-laptop","member_name":"周工-Win笔记本","display_name":"周工-Win笔记本","os":"Windows","arch":"x86_64","window_aligned":true,"is_stale":false,"stale_hours_ago":0.35,"last_seen_epoch":1798889940,"last_seen_iso":"2027-01-02T11:39:00Z","limit_status":"ok","member_limit_percent":25.0,"quota_remaining_to_limit":18.4,"daily_budget_to_limit":7.359999999999999,"projected_quota_points":10.266666666666666,"will_exceed_at_current_pace":false,"share_of_used_percent":8.46,"share_of_monitored_percent":9.04,"sessions_counted":3,"weighted_cost_usd":4.125,"quota_points_used":6.6,"events_counted":26,"total_tokens":500000,"uncached_input_tokens":120000,"cached_input_tokens":320000,"output_tokens":60000}],"models":[{"model":"gpt-6.2-sol","share_of_cost_percent":68.38,"is_fallback":false,"weighted_cost_usd":31.2,"quota_points_used":49.92,"events_counted":180,"total_tokens":6700000,"uncached_input_tokens":1550000,"cached_input_tokens":4900000,"output_tokens":250000},{"model":"gpt-5.4","share_of_cost_percent":28.16,"is_fallback":false,"weighted_cost_usd":12.85,"quota_points_used":20.56,"events_counted":92,"total_tokens":2500000,"uncached_input_tokens":620000,"cached_input_tokens":1720000,"output_tokens":160000},{"model":"custom-preview","share_of_cost_percent":3.45,"is_fallback":true,"weighted_cost_usd":1.575,"quota_points_used":2.52,"events_counted":8,"total_tokens":290000,"uncached_input_tokens":50000,"cached_input_tokens":200000,"output_tokens":40000}],"timeline":[{"bucket_epoch":1798509600,"bucket_iso":"2026-12-29T02:00:00Z","total_cost_usd":1.125,"by_device":{"lin-win-desktop":1.125},"secondary_used_percent":2},{"bucket_epoch":1798538400,"bucket_iso":"2026-12-29T10:00:00Z","total_cost_usd":3.125,"by_device":{"lin-win-desktop":1,"chen-win-workstation":2.125},"secondary_used_percent":7},{"bucket_epoch":1798560000,"bucket_iso":"2026-12-29T16:00:00Z","total_cost_usd":3.25,"by_device":{"lin-win-desktop":2,"wang-mac-main":1.25},"secondary_used_percent":12},{"bucket_epoch":1798592400,"bucket_iso":"2026-12-30T01:00:00Z","total_cost_usd":4.375,"by_device":{"lin-win-desktop":2.125,"chen-win-workstation":2.25},"secondary_used_percent":19},{"bucket_epoch":1798624800,"bucket_iso":"2026-12-30T10:00:00Z","total_cost_usd":3.125,"by_device":{"chen-win-workstation":1.125,"wang-mac-main":1.5,"zhou-win-laptop":0.5},"secondary_used_percent":25},{"bucket_epoch":1798646400,"bucket_iso":"2026-12-30T16:00:00Z","total_cost_usd":2.375,"by_device":{"lin-win-desktop":1.375,"zhou-win-laptop":1},"secondary_used_percent":29},{"bucket_epoch":1798686000,"bucket_iso":"2026-12-31T03:00:00Z","total_cost_usd":6.75,"by_device":{"lin-win-desktop":2.5,"chen-win-workstation":2.5,"wang-mac-main":1.75},"secondary_used_percent":41},{"bucket_epoch":1798729200,"bucket_iso":"2026-12-31T15:00:00Z","total_cost_usd":4.0,"by_device":{"lin-win-desktop":1.875,"chen-win-workstation":1.5,"zhou-win-laptop":0.625},"secondary_used_percent":48},{"bucket_epoch":1798776000,"bucket_iso":"2027-01-01T04:00:00Z","total_cost_usd":3.375,"by_device":{"lin-win-desktop":1,"wang-mac-main":2.375},"secondary_used_percent":54},{"bucket_epoch":1798804800,"bucket_iso":"2027-01-01T12:00:00Z","total_cost_usd":5.5,"by_device":{"lin-win-desktop":1.5,"chen-win-workstation":1.125,"wang-mac-main":1.875,"zhou-win-laptop":1},"secondary_used_percent":64},{"bucket_epoch":1798830000,"bucket_iso":"2027-01-01T19:00:00Z","total_cost_usd":5.625,"by_device":{"lin-win-desktop":1.625,"chen-win-workstation":2.5,"wang-mac-main":1.5},"secondary_used_percent":73},{"bucket_epoch":1798873200,"bucket_iso":"2027-01-02T07:00:00Z","total_cost_usd":3,"by_device":{"lin-win-desktop":1,"chen-win-workstation":1,"zhou-win-laptop":1},"secondary_used_percent":77},{"bucket_epoch":1798891200,"bucket_iso":"2027-01-02T12:00:00Z","total_cost_usd":0,"by_device":{},"secondary_used_percent":78}],"alerts":[{"level":"critical","code":"MEMBER_QUOTA_EXCEEDED","message":"林工-Win台式机 27.4%，超过成员红线 2.4 个百分点。"},{"level":"warning","code":"MEMBER_QUOTA_NEAR_LIMIT","message":"陈工-Win工作站 22.6%，距离成员红线还有 2.4 个百分点。"},{"level":"warning","code":"MEMBER_PACE_WARNING","message":"王工-Mac主力 16.4%，按当前节奏预计达到 25.5%。"},{"level":"info","code":"MODEL_PRICE_FALLBACK","message":"示例中有 1 个模型使用回退价格，详见模型明细。"}]},"api_url":null,"auto_refresh":false}&lt;/script&gt;
-&lt;script&gt;
-(() =&gt; {
-&#39;use strict&#39;;
+    <div class="cqm-member-track" role="img" aria-label="6.6% 已用，25% 红线"
+         style="--cqm-red-position:71.4286%">
+      <div class="cqm-member-rail"><div class="cqm-member-fill" style="width:18.8571%;background:linear-gradient(90deg,#10b981 0.00%,rgb(16,185,129))"></div></div>
+      <span class="cqm-red-marker" aria-hidden="true"></span><span class="cqm-red-label">25% 红线</span>
+      <div class="cqm-preview-scale" aria-hidden="true"><span>0%</span><span>25%</span><span>35.0%</span></div>
+    </div>
+      <p class="cqm-preview-meta"><span>日均可用 7.36%/天</span><span>等价成本 $4.13</span><span>占已用池 8.5%</span><span>3 个会话</span><span>已同步</span></p>
+    </article></div>
+      </section>
+      <div class="cqm-preview-secondary">
 
-const get = (id) =&gt; document.getElementById(id);
-const records = (items) =&gt; Array.isArray(items)
-  ? items.filter((item) =&gt; item &amp;&amp; typeof item === "object") : [];
-const number = (value) =&gt; typeof value === "number" &amp;&amp; Number.isFinite(value) ? value : null;
-const percent = (value) =&gt; value == null ? "—" : value.toFixed(1) + "%";
-const points = (value) =&gt; value == null ? "—" : "+" + value.toFixed(2) + "%";
-const bounded = (value) =&gt; Math.max(0, Math.min(100, value));
-const palette = [
-  "var(--cqm-series-a)", "var(--cqm-series-b)", "var(--cqm-series-c)",
-  "var(--cqm-series-d)", "#bb5480", "#776ab2", "#52823f", "#797452"
-];
-const deviceColor = (index) =&gt; palette[index % palette.length];
-const element = (tag, value, className) =&gt; {
-  const node = document.createElement(tag);
-  if (value != null) node.textContent = value;
-  if (className) node.className = className;
-  return node;
-};
-const key = (color) =&gt; {
-  const node = element("span", null, "cqm-key");
-  node.style.background = color;
-  node.setAttribute("aria-hidden", "true");
-  return node;
-};
-const label = (name, color) =&gt; {
-  const node = element("span", null, "cqm-labeled-key");
-  node.append(key(color), element("span", name));
-  return node;
-};
-const memberName = (member) =&gt; String(member.member_name || member.display_name || member.id || "未命名成员");
-const residualName = "未监控残差 · Web / 手机 App";
-
-function quotaParts(summary) {
-  const account = summary.account || {};
-  const used = number(account.secondary_used_percent);
-  const residual = number(account.residual_quota_points);
-  const parts = records(summary.devices).map((device, index) =&gt; ({
-    name: memberName(device), color: deviceColor(index),
-    points: number(device.quota_points_used), share: number(device.share_of_used_percent)
-  }));
-  if (residual !== null) {
-    parts.push({
-      name: residualName, color: "var(--cqm-residual)", points: residual,
-      share: number(account.residual_share_of_used_percent)
-    });
-  }
-  const attributed = parts.reduce((sum, part) =&gt; sum + Math.max(0, part.points || 0), 0);
-  const unattributed = used === null ? 0 : bounded(used) - attributed;
-  if (unattributed &gt; 0.05) {
-    parts.push({
-      name: "待归因额度", color: "var(--cqm-unknown)", points: unattributed, share: null
-    });
-  }
-  const total = parts.reduce((sum, part) =&gt; sum + Math.max(0, part.points || 0), 0);
-  for (const part of parts) {
-    if (part.share === null &amp;&amp; used &gt; 0 &amp;&amp; part.points !== null) {
-      part.share = part.points / used * 100;
-    }
-    part.width = total &gt; 0 &amp;&amp; used !== null ? Math.max(0, part.points || 0) / total * bounded(used) : 0;
-  }
-  return {used, parts, residual, total};
-}
-
-function drawBar(target, segments, description) {
-  target.replaceChildren();
-  target.setAttribute("role", "img");
-  target.setAttribute("aria-label", description);
-  for (const segment of segments.filter((item) =&gt; item.width &gt; 0)) {
-    const piece = element("span");
-    piece.style.width = bounded(segment.width) + "%";
-    piece.style.background = segment.color;
-    piece.title = segment.name + " · " + percent(segment.points);
-    target.append(piece);
-  }
-}
-
-function weeklyBar(target, attribution) {
-  const remaining = attribution.used === null ? null : 100 - bounded(attribution.used);
-  const segments = attribution.parts.concat({
-    name: "剩余额度", points: remaining, width: remaining || 0, color: "var(--cqm-remaining)"
-  });
-  const description = attribution.used === null ? "周额度数据缺失" : segments
-    .filter((segment) =&gt; segment.points !== null)
-    .map((segment) =&gt; segment.name + " " + percent(segment.points)).join("，");
-  drawBar(target, segments, description);
-}
-const defaultMemberLimit = (account) =&gt; number(account?.member_limit_percent) ?? 25;
-const limitText = (value) =&gt; Number(value.toFixed(1)) + "%";
-const memberStates = {
-  exceeded: {label: "超限", icon: "🔴"},
-  approaching: {label: "逼近红线", icon: "🟠"},
-  pace: {label: "节奏预警", icon: "🟡"},
-  ok: {label: "安全", icon: "🟢"},
-  unknown: {label: "待同步", icon: "⚪"}
-};
-
-function getMemberHeat(usedPct, limitPct) {
-  const ratio = Math.max(0, usedPct / Math.max(1, limitPct));
-  if (ratio &gt;= 1) return {
-    hue: "#b91c1c",
-    gradient: "linear-gradient(90deg, #f97316 0%, #dc2626 50%, #b91c1c 100%)"
-  };
-
-  const stops = [
-    [0, "#10b981"], [0.28, "#10b981"], [0.43, "#06b6d4"], [0.62, "#eab308"],
-    [0.72, "#f59e0b"], [0.86, "#f97316"], [1, "#dc2626"]
-  ];
-  const index = stops.findIndex(([position]) =&gt; position &gt; ratio);
-  const [start, from] = stops[index - 1];
-  const [end, to] = stops[index];
-  const progress = (ratio - start) / (end - start);
-  const rgb = [1, 3, 5].map((offset) =&gt; {
-    const a = parseInt(from.slice(offset, offset + 2), 16);
-    const b = parseInt(to.slice(offset, offset + 2), 16);
-    return Math.round(a + (b - a) * progress);
-  });
-  const hue = "rgb(" + rgb.join(", ") + ")";
-  const ramp = stops.slice(1, index).filter(([position]) =&gt; position &lt; ratio)
-    .map(([position, color]) =&gt; color + " " + (position / ratio * 100).toFixed(2) + "%");
-  return {hue, gradient: "linear-gradient(90deg, " + ["#10b981 0%", ...ramp, hue + " 100%"].join(", ") + ")"};
-}
-
-function memberPlan(member, accountLimit, override, elapsed, remainingDays, accountUsed) {
-  const limit = override ?? number(member.member_limit_percent) ?? accountLimit;
-  const used = number(member.quota_points_used);
-  const inferredProjection = used &gt; 0 &amp;&amp; elapsed &gt;= 0.5 &amp;&amp; remainingDays !== null &amp;&amp; member.window_aligned !== false
-    ? Math.min(100, used * (elapsed + remainingDays) / elapsed) : null;
-  const projected = member.projected_quota_points === undefined ? inferredProjection : number(member.projected_quota_points);
-  const rawStatus = member.limit_status;
-  const hasStatus = ["ok", "approaching", "exceeded"].includes(rawStatus);
-  const remaining = used === null ? null : Math.max(0, limit - used);
-  const pace = used !== null &amp;&amp; used &lt; limit &amp;&amp; (override === null &amp;&amp; typeof member.will_exceed_at_current_pace === "boolean"
-    ? member.will_exceed_at_current_pace : projected !== null &amp;&amp; projected &gt;= limit);
-  const status = used === null ? "unknown"
-    : override === null &amp;&amp; hasStatus ? rawStatus
-    : used &gt;= limit ? "exceeded" : used &gt;= limit * 0.8 ? "approaching" : "ok";
-  const state = status === "ok" &amp;&amp; pace ? "pace" : status;
-  const badge = state === "exceeded" ? "超限 +" + percent(Math.max(0, used - limit)) : memberStates[state].label;
-  return {
-    member, used, limit, projected, state, badge,
-    share: number(member.share_of_used_percent) ?? (used !== null &amp;&amp; accountUsed &gt; 0 ? used / accountUsed * 100 : null),
-    remaining: override === null ? number(member.quota_remaining_to_limit) ?? remaining : remaining,
-    daily: (override === null ? number(member.daily_budget_to_limit) : null)
-      ?? (remaining !== null &amp;&amp; remainingDays &gt; 0 ? remaining / remainingDays : null),
-    pace
-  };
-}
-
-function memberTrack(plan, maxUsed) {
-  const trackMax = Math.max(35, plan.limit * 1.4, maxUsed + 4);
-  const track = element("div", null, "cqm-member-track");
-  track.style.setProperty("--cqm-red-position", plan.limit / trackMax * 100 + "%");
-  const rail = element("div", null, "cqm-member-rail");
-  const fill = element("div", null, "cqm-member-fill");
-  fill.style.width = bounded((plan.used ?? 0) / trackMax * 100) + "%";
-  fill.style.background = getMemberHeat(plan.used ?? 0, plan.limit).gradient;
-  rail.append(fill);
-  const marker = element("span", null, "cqm-red-marker");
-  marker.setAttribute("data-member-red-line", "");
-  const caption = element("span", limitText(plan.limit) + " 红线", "cqm-red-label");
-  track.append(rail, marker, caption);
-  track.setAttribute("role", "img");
-  track.setAttribute("aria-label", "占总周额度 " + percent(plan.used) + "，" + limitText(plan.limit) + " 警告线");
-  return track;
-}
-
-function memberBadge(plan) {
-  const badge = element("span", plan.badge, "cqm-badge cqm-member-badge");
-  badge.dataset.memberStatus = plan.state;
-  return badge;
-}
-
-
-const svgNS = "http://www.w3.org/2000/svg";
-const svg = (tag, attributes = {}, value = null) =&gt; {
-  const node = document.createElementNS(svgNS, tag);
-  for (const [name, content] of Object.entries(attributes)) node.setAttribute(name, content);
-  if (value !== null) node.textContent = value;
-  return node;
-};
-const money = (value, digits = 2) =&gt; number(value) === null ? "—" : "$" + value.toLocaleString(
-  "en-US", {minimumFractionDigits: 2, maximumFractionDigits: digits});
-const int = (value) =&gt; number(value) === null ? "—" : value.toLocaleString("zh-CN");
-const compact = (value) =&gt; {
-  if (number(value) === null) return "—";
-  for (const [unit, size] of [["B", 1e9], ["M", 1e6], ["K", 1e3]]) {
-    if (Math.abs(value) &gt;= size) return (value / size).toFixed(2).replace(/\.?0+$/, "") + unit;
-  }
-  return int(value);
-};
-const stamp = (epoch, iso) =&gt; number(epoch) === null
-  ? (typeof iso === "string" &amp;&amp; iso ? new Date(iso) : null) : new Date(epoch * 1000);
-const dateFormat = new Intl.DateTimeFormat("zh-CN", {
-  month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-});
-const dateText = (date) =&gt; date &amp;&amp; Number.isFinite(date.valueOf()) ? dateFormat.format(date) : "—";
-
-function cacheRate(counts) {
-  const cached = number(counts.cached_input_tokens);
-  const uncached = number(counts.uncached_input_tokens);
-  return cached !== null &amp;&amp; uncached !== null &amp;&amp; cached + uncached &gt; 0
-    ? cached / (cached + uncached) * 100 : null;
-}
-
-function appendCell(row, value, className) {
-  const cell = element("td", null, className);
-  if (value instanceof Element) cell.append(value);
-  else if (value != null) cell.textContent = value;
-  row.append(cell);
-  return cell;
-}
-
-function renderAlerts(items, safe, shownLimit) {
-  const labels = {critical: "严重", warning: "预警", info: "提示"};
-  const alerts = records(items).map((alert) =&gt; {
-    const level = Object.prototype.hasOwnProperty.call(labels, alert.level) ? alert.level : "info";
-    const node = element("div", null, "cqm-alert " + level);
-    node.append(element("strong", labels[level]), element("span", alert.message || alert.code || "额度提醒"));
-    if (alert.code) node.title = alert.code;
-    return node;
-  });
-  get("alerts").replaceChildren(...alerts);
-  const empty = get("no-alerts");
-  empty.hidden = alerts.length &gt; 0;
-  empty.dataset.safe = String(safe);
-  empty.textContent = safe ? "一切正常 · 全员处于 " + limitText(shownLimit) + " 红线内" : "当前没有额度预警。";
-}
-
-function renderKpis(summary, attribution, devices) {
-  const account = summary.account || {};
-  const calibration = summary.calibration || {};
-  const primary = number(account.primary_used_percent);
-  const primaryReset = stamp(account.primary_resets_at, account.primary_resets_at_iso);
-  get("weekly-used").textContent = percent(attribution.used);
-  weeklyBar(get("weekly-bar"), attribution);
-  get("primary").textContent = "5 小时短期窗口已用 " + percent(primary) + " · 重置时间 " + dateText(primaryReset);
-  get("cost").textContent = "等价加权成本 " + money(account.total_monitored_cost_usd);
-  get("traffic").textContent = "Token " + compact(account.total_monitored_tokens)
-    + " · " + int(account.total_monitored_events) + " 轮";
-  const accountRate = cacheRate(account);
-  const inputRecords = devices.length &amp;&amp; devices.every((device) =&gt;
-    number(device.cached_input_tokens) !== null &amp;&amp; number(device.uncached_input_tokens) !== null);
-  const summed = inputRecords ? devices.reduce((totals, device) =&gt; ({
-    cached_input_tokens: totals.cached_input_tokens + device.cached_input_tokens,
-    uncached_input_tokens: totals.uncached_input_tokens + device.uncached_input_tokens
-  }), {cached_input_tokens: 0, uncached_input_tokens: 0}) : {};
-  get("cache").textContent = "输入缓存命中率 " + percent(accountRate ?? cacheRate(summed));
-
-  get("residual").textContent = percent(attribution.residual);
-  const residualPart = attribution.parts.find((part) =&gt; part.name === residualName);
-  get("residual-share").textContent = "占已用 " + percent(residualPart?.share);
-  const coefficient = number(calibration.usd_per_percent);
-  const confidence = {high: "高置信度", medium: "中置信度", low: "低置信度"};
-  const calibrated = coefficient &gt; 0 &amp;&amp; (calibration.status === "calibrated" || calibration.manual_override);
-  const pill = get("calibration");
-  const detail = get("calibration-note");
-  if (calibrated) {
-    const qualifiers = [calibration.manual_override ? "手动校准" : "已校准"];
-    if (Object.prototype.hasOwnProperty.call(confidence, calibration.confidence)) {
-      qualifiers.push(confidence[calibration.confidence]);
-    }
-    qualifiers.push(money(coefficient, 4) + " / 1%");
-    pill.textContent = qualifiers.join(" · ");
-    detail.textContent = calibration.note || "残差为估算，可能包含其他未纳入监控的用量。";
-  } else {
-    pill.textContent = "待单机独跑校准";
-    detail.textContent = calibration.note || "积累单机独跑区间后可估算未监控用量。";
-  }
-  pill.title = detail.textContent;
-  get("calibration-event").textContent = detail.textContent;
-}
-
-function renderDeviceTable(devices) {
-  get("no-token-details").hidden = devices.length &gt; 0;
-  get("device-table").hidden = devices.length === 0;
-  get("device-rows").replaceChildren(...devices.map((device, index) =&gt; {
-    const row = element("tr");
-    const name = appendCell(row, label(memberName(device), deviceColor(index)), "cqm-name");
-    const platform = [device.os, device.arch].filter(Boolean).join(" / ");
-    if (platform) name.append(element("span", platform, "cqm-badge"));
-    const [status, color] = device.window_aligned === false ? ["跨周", "var(--cqm-residual)"]
-      : (device.is_stale ?? device.stale) ? ["陈旧", "var(--cqm-unknown)"] : ["在线", "var(--cqm-series-a)"];
-    const statusNode = element("span", null, "cqm-status");
-    statusNode.append(key(color), element("span", status));
-    const seen = dateText(stamp(device.last_seen_epoch, device.last_seen_iso));
-    if (seen !== "—") statusNode.title = "最近采集 " + seen;
-    appendCell(row, statusNode);
-    const share = appendCell(row, percent(number(device.share_of_used_percent)), "cqm-nowrap");
-    if (number(device.share_of_monitored_percent) !== null) {
-      share.title = "占已监控成本 " + percent(device.share_of_monitored_percent);
-    }
-    appendCell(row, points(number(device.quota_points_used)), "cqm-nowrap");
-    appendCell(row, money(device.weighted_cost_usd, 4), "cqm-nowrap");
-    const tokens = appendCell(row, compact(device.total_tokens) + " Token", "cqm-nowrap");
-    tokens.append(element("span", "未命中 " + compact(device.uncached_input_tokens)
-      + " / 缓存 " + compact(device.cached_input_tokens) + " / 输出 " + compact(device.output_tokens), "cqm-subrow"));
-    tokens.append(element("span", "输入缓存命中率 " + percent(cacheRate(device)), "cqm-subrow"));
-    appendCell(row, int(device.sessions_counted) + " / " + int(device.events_counted), "cqm-nowrap");
-    return row;
-  }));
-}
-
-function renderDonut(attribution) {
-  const {used, parts, total} = attribution;
-  const chart = svg("svg", {
-    viewBox: "0 0 100 100", class: "cqm-donut", role: "group", "aria-label": "已用周额度归因圆环图"
-  });
-  chart.append(svg("circle", {cx: 50, cy: 50, r: 38, fill: "none", stroke: "var(--cqm-remaining)", "stroke-width": 7}));
-  const note = get("donut-note");
-  const baseNote = used === null ? "缺少官方周额度数据"
-    : used === 0 ? "当前窗口没有已用额度"
-    : total - bounded(used) &gt; 0.05 ? "估算合计高于官方用量，图形按估算占比显示"
-    : "圆环表示已用额度内的分布";
-  note.textContent = baseNote;
-  const showSlice = (part) =&gt; {
-    note.textContent = part.name + " · " + points(part.points) + " 账号百分点 · 占已用 " + percent(part.share);
-  };
-  const clearSlice = () =&gt; { note.textContent = baseNote; };
-  let offset = 0;
-  for (const part of parts) {
-    if (part.width &lt;= 0) continue;
-    const span = part.width / bounded(used) * 100;
-    const gap = span &lt; 4 || span &gt;= 99.9 ? 0 : 2.6;
-    const ring = svg("circle", {
-      cx: 50, cy: 50, r: 38, fill: "none", stroke: part.color, "stroke-width": 7,
-      pathLength: 100, transform: "rotate(-90 50 50)",
-      "stroke-linecap": gap ? "round" : "butt", "stroke-dasharray": (span - gap) + " " + (100 - span + gap), "stroke-dashoffset": -offset,
-      "data-slice": "", "aria-label": part.name + "，占已用 " + percent(part.share), tabindex: 0
-    });
-    ring.addEventListener("pointerenter", () =&gt; showSlice(part));
-    ring.addEventListener("pointerleave", clearSlice);
-    ring.addEventListener("focus", () =&gt; showSlice(part));
-    ring.addEventListener("blur", clearSlice);
-    chart.append(ring);
-    offset += span;
-  }
-  chart.append(
-    svg("text", {x: 50, y: 53, "text-anchor": "middle", class: "cqm-donut-main"}, percent(used)),
-    svg("text", {x: 50, y: 63, "text-anchor": "middle", class: "cqm-donut-sub"}, "账号周额度已用")
-  );
-  get("donut").replaceChildren(chart);
-  get("device-legend").replaceChildren(...parts.map((part) =&gt; {
-    const entry = element("div", null, "cqm-legend-row cqm-legend-pill");
-    entry.append(label(part.name, part.color), element("strong", part.share === null ? "—" : part.share.toFixed(2) + "%", "cqm-number"));
-    return entry;
-  }));
-}
-
-function renderModels(models) {
-  get("model-count").textContent = models.length + " 个模型";
-  get("no-models").hidden = models.length &gt; 0;
-  get("model-layout").hidden = models.length === 0;
-  const bars = [];
-  const rows = [];
-  for (const model of models) {
-    const name = String(model.model || "未知模型");
-    const share = number(model.share_of_cost_percent);
-    const entry = element("div");
-    const legend = element("div", null, "cqm-legend-row");
-    legend.append(element("span", name, "cqm-labeled-key"), element("strong", percent(share), "cqm-number"));
-    const bar = element("div", null, "cqm-bar");
-    drawBar(bar, [{name, width: share || 0, points: share, color: "var(--cqm-series-a)"}],
-      name + "成本占比 " + percent(share));
-    entry.append(legend, bar);
-    bars.push(entry);
-
-    const row = element("tr");
-    const nameCell = appendCell(row, element("span", name, "cqm-name"));
-    if (model.is_fallback) {
-      const fallback = element("div");
-      fallback.append(element("span", "回退价格", "cqm-badge"));
-      nameCell.append(fallback);
-    }
-    appendCell(row, money(model.weighted_cost_usd, 4), "cqm-nowrap");
-    appendCell(row, percent(share), "cqm-nowrap");
-    appendCell(row, points(number(model.quota_points_used)), "cqm-nowrap");
-    const tokenCell = appendCell(row, compact(model.total_tokens), "cqm-nowrap");
-    tokenCell.title = "未命中 " + int(model.uncached_input_tokens) + " / 缓存 "
-      + int(model.cached_input_tokens) + " / 输出 " + int(model.output_tokens);
-    appendCell(row, int(model.events_counted), "cqm-nowrap");
-    rows.push(row);
-  }
-  get("model-bars").replaceChildren(...bars);
-  get("model-rows").replaceChildren(...rows);
-}
-
-function renderTimeline(buckets, devices) {
-  get("timeline-count").textContent = buckets.length + " 个时段";
-  const host = get("timeline");
-  const detail = get("timeline-detail");
-  const legend = get("timeline-legend");
-  legend.replaceChildren();
-  detail.textContent = "";
-  if (!buckets.length) {
-    host.replaceChildren(element("p", "当前没有小时用量记录。", "cqm-empty"));
-    return;
-  }
-
-  const series = new Map(devices.map((device, index) =&gt;
-    [device.id, {name: memberName(device), color: deviceColor(index)}])
-    .filter(([id]) =&gt; id != null).map(([id, style]) =&gt; [String(id), style]));
-  const data = buckets.slice().sort((a, b) =&gt; (number(a.bucket_epoch) || 0) - (number(b.bucket_epoch) || 0))
-    .map((bucket) =&gt; {
-      const entries = Object.entries(bucket.by_device || {}).filter(([, value]) =&gt; number(value) &gt; 0);
-      for (const [id] of entries) {
-        if (!series.has(id)) series.set(id, {name: id, color: deviceColor(series.size)});
-      }
-      const stack = entries.reduce((total, [, value]) =&gt; total + value, 0);
-      const total = Math.max(stack, number(bucket.total_cost_usd) || 0);
-      return {bucket, entries, total, other: total - stack};
-    });
-  const highest = data.reduce((value, row) =&gt; Math.max(value, row.total), 0);
-  const base = Math.pow(10, Math.floor(Math.log10(highest || 1)));
-  const scale = Math.ceil(highest / base * 2) / 2 * base || 1;
-  const width = 900, height = 236, left = 56, right = 844, top = 25, bottom = 201;
-  const first = number(data[0].bucket.bucket_epoch);
-  const last = number(data[data.length - 1].bucket.bucket_epoch);
-  const hasHourlyScale = first !== null &amp;&amp; last !== null &amp;&amp; last &gt; first
-    &amp;&amp; data.every(({bucket}) =&gt; number(bucket.bucket_epoch) !== null);
-  const hours = hasHourlyScale ? (last - first) / 3600 + 1 : data.length;
-  const step = (right - left) / hours;
-  const barWidth = Math.min(38, step * 0.77);
-  const costY = (value) =&gt; bottom - value / scale * (bottom - top);
-  const officialY = (value) =&gt; bottom - bounded(value) / 100 * (bottom - top);
-  const chart = svg("svg", {viewBox: "0 0 " + width + " " + height, class: "cqm-chart",
-    role: "group", "aria-label": "逐小时加权成本堆叠柱和官方周额度折线"});
-  chart.append(
-    svg("text", {x: left, y: 13}, "成本 ($)"),
-    svg("text", {x: right, y: 13, "text-anchor": "end"}, "周额度 (%)")
-  );
-  for (let index = 0; index &lt;= 4; index++) {
-    const fraction = index / 4;
-    const y = costY(scale * fraction);
-    chart.append(
-      svg("line", {x1: left, x2: right, y1: y, y2: y, stroke: "var(--cqm-line)"}),
-      svg("text", {x: left - 8, y: y + 4, "text-anchor": "end"},
-        (scale * fraction).toLocaleString("en-US", {maximumSignificantDigits: 3})),
-      svg("text", {x: right + 8, y: y + 4}, String(fraction * 100))
-    );
-  }
-
-  const hits = [];
-  let line = "";
-  let drawing = false;
-  let hasOtherCost = false;
-  const officialDots = [];
-  const labelStep = Math.max(1, Math.ceil(data.length / 6));
-  const idleDetail = "圆点标记有成本且仅有一名成员活跃的小时。悬停柱或按 Tab 可查看分桶明细。";
-  detail.textContent = idleDetail;
-  data.forEach(({bucket, entries, total, other}, index) =&gt; {
-    const slot = hasHourlyScale ? (bucket.bucket_epoch - first) / 3600 : index;
-    const center = left + step * (slot + 0.5);
-    const hour = dateText(stamp(bucket.bucket_epoch, bucket.bucket_iso));
-    const official = number(bucket.secondary_used_percent);
-    const parts = [];
-    let accumulated = 0;
-    const appendBar = (value, color, name) =&gt; {
-      const y = costY(accumulated + value);
-      chart.append(svg("rect", {
-        x: center - barWidth / 2, y, width: barWidth, height: costY(accumulated) - y, fill: color
-      }));
-      accumulated += value;
-      parts.push(name + " " + money(value, 4));
-    };
-    for (const [id, value] of entries) {
-      const seriesEntry = series.get(id);
-      appendBar(value, seriesEntry.color, seriesEntry.name);
-    }
-    if (other &gt; 1e-6) {
-      hasOtherCost = true;
-      appendBar(other, "var(--cqm-unknown)", "未列设备成本");
-    }
-    if (entries.length === 1 &amp;&amp; other &lt;= 1e-6) {
-      chart.append(svg("circle", {cx: center, cy: 210, r: 2.4, fill: "var(--cqm-solo)"}));
-    }
-    if (official === null) {
-      drawing = false;
-    } else {
-      const y = officialY(official);
-      line += (drawing ? " L " : " M ") + center + " " + y;
-      if (data.length &lt;= 30) officialDots.push(svg("circle", {cx: center, cy: y, r: 2.5, fill: "var(--cqm-ink)"}));
-      drawing = true;
-    }
-    if (index % labelStep === 0) {
-      chart.append(svg("text", {x: center, y: 229, "text-anchor": "middle"}, hour));
-    }
-    const summary = [hour, "合计 " + money(total, 4), "官方周额度 " + percent(official), ...parts].join(" · ");
-    const hit = svg("rect", {
-      x: left + step * slot, y: top, width: step, height: bottom - top, fill: "transparent",
-      tabindex: 0, "data-bucket": "", "aria-label": summary
-    });
-    hit.append(svg("title", {}, summary));
-    hit.addEventListener("pointerenter", () =&gt; { detail.textContent = summary; });
-    hit.addEventListener("pointerleave", () =&gt; { detail.textContent = idleDetail; });
-    hit.addEventListener("focus", () =&gt; { detail.textContent = summary; });
-    hit.addEventListener("blur", () =&gt; { detail.textContent = idleDetail; });
-    hits.push(hit);
-  });
-  if (line) {
-    chart.append(svg("path", {d: line, fill: "none", stroke: "var(--cqm-ink)", "stroke-width": 2,
-      "stroke-linejoin": "round", "stroke-linecap": "round"}), ...officialDots);
-  }
-  chart.append(...hits);
-  host.replaceChildren(chart);
-  for (const {name, color} of series.values()) legend.append(label(name, color));
-  if (hasOtherCost) legend.append(label("未列设备成本", "var(--cqm-unknown)"));
-  if (line) legend.append(label("官方周额度", "var(--cqm-ink)"));
-  legend.append(label("单成员活跃", "var(--cqm-solo)"));
-}
-
-const payload = JSON.parse(get("cqm-data").textContent);
-let current = payload.summary;
-let requestId = 0;
-let limitOverride = null;
-let currentMemberPlans = [];
-
-function updateCountdown() {
-  if (!current) return;
-  const window = current.window || {};
-  const generated = stamp(current.generated_at_epoch, current.generated_at);
-  const reset = stamp(window.resets_at, window.resets_at_iso);
-  const reference = current.is_demo &amp;&amp; generated ? generated.valueOf() : Date.now();
-  let remaining = reset ? Math.ceil((reset.valueOf() - reference) / 1000) : null;
-  if (!Number.isFinite(remaining)) {
-    remaining = null;
-    const initial = number(window.seconds_remaining);
-    if (initial &gt; 0) {
-      const age = generated &amp;&amp; Number.isFinite(generated.valueOf())
-        ? Math.max(0, (reference - generated.valueOf()) / 1000) : 0;
-      remaining = initial - age;
-    }
-  }
-  let value = "—";
-  if (remaining !== null) {
-    if (remaining &lt;= 0) value = "已到重置时间";
-    else {
-      const minutes = Math.ceil(remaining / 60);
-      value = Math.floor(minutes / 1440) + " 天 " + Math.floor(minutes % 1440 / 60)
-        + " 小时 " + minutes % 60 + " 分";
-    }
-  }
-  get("weekly-reset").textContent = "重置倒计时 " + value;
-}
-
-
-function readWeek(summary) {
-  const window = summary.window || {};
-  const generated = number(summary.generated_at_epoch) ?? ((stamp(null, summary.generated_at)?.valueOf() ?? NaN) / 1000);
-  const start = number(window.start_epoch);
-  const reset = number(window.resets_at) ?? ((stamp(null, window.resets_at_iso)?.valueOf() ?? NaN) / 1000);
-  const duration = (number(window.window_minutes) ?? 10080) / 1440;
-  const inferredElapsed = Number.isFinite(generated) &amp;&amp; start !== null ? Math.max(0, (generated - start) / 86400) : null;
-  const inferredRemaining = Number.isFinite(generated) &amp;&amp; Number.isFinite(reset) ? Math.max(0, (reset - generated) / 86400) : null;
-  const elapsed = number(window.elapsed_days) ?? inferredElapsed;
-  const remaining = number(window.remaining_days) ?? inferredRemaining
-    ?? (number(window.seconds_remaining) &gt; 0 ? window.seconds_remaining / 86400 : null);
-  const progress = number(window.progress_percent) ?? (elapsed === null || duration &lt;= 0 ? null : bounded(elapsed / duration * 100));
-  return {elapsed, remaining, progress};
-}
-
-function memberSyncState(member, summary) {
-  const sampled = number(summary.generated_at_epoch);
-  const seen = number(member.last_seen_epoch);
-  const age = number(member.stale_hours_ago) ?? (sampled !== null &amp;&amp; seen !== null ? Math.max(0, sampled - seen) / 3600 : null);
-  return {age, stale: Boolean((member.is_stale ?? member.stale) || age &gt; 24)};
-}
-
-function memberHeartbeat(member, summary) {
-  const {age, stale} = memberSyncState(member, summary);
-  const name = stale ? (age === null ? "未同步" : "未同步 " + age.toFixed(1) + "h")
-    : member.window_aligned === false ? "跨周"
-    : age === null ? "在线" : age &lt; 1 / 6 ? "刚刚同步" : "已同步";
-  const heartbeat = element("span", name, stale ? "cqm-heartbeat is-stale" : "cqm-heartbeat");
-  const lastSeen = dateText(stamp(member.last_seen_epoch, member.last_seen_iso));
-  if (lastSeen !== "—") heartbeat.title = "最近采集 " + lastSeen;
-  return heartbeat;
-}
-
-function dashboardTrack(plan, maxUsed) {
-  const track = memberTrack(plan, maxUsed);
-  const scale = element("div", null, "cqm-track-scale");
-  scale.setAttribute("aria-hidden", "true");
-  const max = Math.max(35, plan.limit * 1.4, maxUsed + 4);
-  for (const point of [0, plan.limit, max]) scale.append(element("span", limitText(point)));
-  track.append(scale);
-  return track;
-}
-
-function dashboardMemberRow(plan, maxUsed, summary) {
-  const {member, used, limit, remaining, daily, projected, state, pace, share} = plan;
-  const row = element("article", null, "cqm-member cqm-number");
-  row.dataset.memberStatus = state;
-  row.style.setProperty("--cqm-row-hue", used === null ? "var(--cqm-muted)" : getMemberHeat(used, limit).hue);
-
-  const name = memberName(member);
-  const avatar = element("span", name.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() || "·", "cqm-avatar");
-  avatar.setAttribute("aria-hidden", "true");
-  const head = element("header", null, "cqm-member-head");
-  const meta = element("div", null, "cqm-member-meta");
-  meta.append(element("h3", name));
-  if (member.os) {
-    const platform = element("span", member.os === "Darwin" ? "macOS" : member.os, "cqm-badge cqm-muted cqm-os");
-    if (member.arch) platform.title = member.arch;
-    meta.append(platform);
-  }
-  meta.append(memberBadge(plan));
-  head.append(avatar, meta);
-
-  const metric = element("div", null, "cqm-member-metric");
-  const figures = element("span");
-  figures.append(element("strong", percent(used), "cqm-member-number"),
-    element("span", "/ " + limitText(limit) + " 红线", "cqm-member-context"));
-  const remainingText = used === null ? "待同步" : state === "exceeded" ? plan.badge : "剩 " + percent(remaining);
-  metric.append(figures, element("span", remainingText, "cqm-member-remaining"));
-
-  const footer = element("div", null, "cqm-member-footer");
-  if (daily !== null &amp;&amp; state !== "exceeded") {
-    footer.append(element("span", "日均可用 " + daily.toFixed(2) + "%/天"));
-  }
-  if (pace &amp;&amp; projected !== null &amp;&amp; state !== "approaching") {
-    const forecast = element("span", "按当前节奏预计达 " + percent(projected));
-    forecast.setAttribute("data-pace", "");
-    footer.append(forecast);
-  }
-  footer.append(element("span", "等价成本 " + money(member.weighted_cost_usd)),
-    element("span", "占已用池 " + percent(share)), element("span", int(member.sessions_counted) + " 个会话"),
-    memberHeartbeat(member, summary));
-  row.append(head, metric, dashboardTrack(plan, maxUsed), footer);
-  return row;
-}
-
-const memberAlertCodes = {
-  exceeded: "MEMBER_QUOTA_EXCEEDED", approaching: "MEMBER_QUOTA_NEAR_LIMIT", pace: "MEMBER_PACE_WARNING"
-};
-
-function adjustedAlerts(summary, plans) {
-  const original = records(summary.alerts);
-  const codes = Object.values(memberAlertCodes);
-  const existing = new Set(original.map((alert) =&gt; alert.code));
-  const retained = limitOverride === null ? original : original.filter((alert) =&gt; !codes.includes(alert.code));
-  const adjusted = plans.filter((plan) =&gt; codes.includes(memberAlertCodes[plan.state])).map((plan) =&gt; {
-    const detail = plan.state === "pace" &amp;&amp; plan.projected !== null ? "，预计达 " + percent(plan.projected) : "";
-    return {
-      level: plan.state === "exceeded" ? "critical" : "warning",
-      code: memberAlertCodes[plan.state],
-      message: memberName(plan.member) + " · " + plan.badge + " · 已用 " + percent(plan.used) + detail
-    };
-  });
-  return adjusted.filter((alert) =&gt; limitOverride !== null || !existing.has(alert.code)).concat(retained);
-}
-
-function renderMembers(summary) {
-  const account = summary.account || {};
-  const {elapsed, remaining, progress} = readWeek(summary);
-  const accountLimit = defaultMemberLimit(account);
-  const shownLimit = limitOverride ?? accountLimit;
-  const plans = records(summary.devices).map((member) =&gt;
-    memberPlan(member, accountLimit, limitOverride, elapsed, remaining, number(account.secondary_used_percent)));
-  plans.sort((a, b) =&gt; (b.used ?? -1) - (a.used ?? -1));
-  currentMemberPlans = plans;
-  const maxUsed = plans.reduce((max, plan) =&gt; Math.max(max, plan.used ?? 0), 0);
-  get("member-rows").replaceChildren(...plans.map((plan) =&gt; dashboardMemberRow(plan, maxUsed, summary)));
-  get("no-devices").hidden = plans.length &gt; 0;
-  get("single-member-hint").hidden = plans.length !== 1;
-
-  const counts = {exceeded: 0, approaching: 0, pace: 0, ok: 0, unknown: 0};
-  for (const plan of plans) counts[plan.state]++;
-  const health = get("member-health");
-  health.dataset.memberStatus = ["exceeded", "approaching", "pace", "ok"].find((state) =&gt; counts[state] &gt; 0) || "unknown";
-  const safe = counts.ok &gt; 0 &amp;&amp; counts.ok === plans.length;
-  const hasWarnings = counts.exceeded + counts.approaching &gt; 0;
-  health.textContent = safe ? "全员安全" : hasWarnings ? counts.exceeded + " 超限 · " + counts.approaching + " 逼近"
-    : counts.pace ? counts.pace + " 节奏预警" : "等待成员用量";
-  const active = plans.filter(({member}) =&gt; member.window_aligned !== false &amp;&amp; !memberSyncState(member, summary).stale).length;
-  const activity = active === plans.length ? "共 " + active + " 位活跃成员" : active + " / " + plans.length + " 位成员在线";
-  get("member-health-note").textContent = activity
-    + (hasWarnings &amp;&amp; counts.pace ? " · " + counts.pace + " 节奏预警" : "");
-  get("member-limit-kpi").textContent = limitText(shownLimit);
-  get("member-heading").textContent = "各成员周额度消耗监控（" + limitText(shownLimit) + " 警告红线）";
-  get("member-limit-note").hidden = limitOverride === null;
-  get("week-progress").textContent = "本周进度 " + percent(progress);
-  renderAlerts(adjustedAlerts(summary, plans), safe, shownLimit);
-}
-
-function groupBroadcast() {
-  const account = current.account || {};
-  const limit = limitOverride ?? defaultMemberLimit(account);
-  const residual = number(account.residual_quota_points);
-  const lines = [
-    "Codex 账号周额度播报",
-    "总消耗 " + percent(number(account.secondary_used_percent)) + " · " + get("weekly-reset").textContent,
-    "成员警告红线 " + limitText(limit)
-  ];
-  for (const plan of currentMemberPlans) {
-    const details = plan.state === "pace" &amp;&amp; plan.projected !== null ? "（预计 " + percent(plan.projected) + "）" : "";
-    const name = memberName(plan.member).replace(/[\r\n]+/g, " ");
-    const ownLimit = plan.limit === limit ? "" : " · 红线 " + limitText(plan.limit);
-    lines.push(memberStates[plan.state].icon + " " + name + " " + percent(plan.used)
-      + " · " + plan.badge + details + ownLimit);
-  }
-  if (!currentMemberPlans.length) lines.push("⚪ 暂无成员数据");
-  lines.push("⚪ 未统计端残差（Web / App）" + (residual === null ? "待校准" : percent(residual)));
-  return lines.join("\n");
-}
-
-async function copyBroadcast() {
-  updateCountdown();
-  const text = groupBroadcast();
-  const status = get("broadcast-status");
-  const fallback = get("broadcast-fallback");
-  try {
-    await navigator.clipboard.writeText(text);
-    status.textContent = "已复制群播报";
-    fallback.hidden = true;
-  } catch {
-    fallback.value = text;
-    fallback.hidden = false;
-    fallback.focus();
-    fallback.select();
-    status.textContent = "已选中群播报，可使用系统复制快捷键";
-  }
-}
-
-const limitInput = get("member-limit");
-function applyLimit() {
-  if (limitInput.value === "" || !limitInput.validity.valid) return;
-  limitOverride = limitInput.valueAsNumber;
-  get("broadcast-status").textContent = "";
-  get("broadcast-fallback").hidden = true;
-  renderMembers(current);
-}
-limitInput.addEventListener("input", applyLimit);
-function stepLimit(change) {
-  const value = limitInput.validity.valid &amp;&amp; limitInput.value !== ""
-    ? limitInput.valueAsNumber : limitOverride ?? defaultMemberLimit(current.account);
-  limitInput.value = String(Math.max(Number(limitInput.min), Math.min(Number(limitInput.max), value + change)));
-  applyLimit();
-}
-get("decrease-limit").addEventListener("click", () =&gt; stepLimit(-1));
-get("increase-limit").addEventListener("click", () =&gt; stepLimit(1));
-limitInput.addEventListener("change", () =&gt; {
-  if (limitInput.value === "" || !limitInput.validity.valid) {
-    limitInput.value = String(limitOverride ?? defaultMemberLimit(current.account));
-  }
-});
-get("copy-broadcast").addEventListener("click", copyBroadcast);
-function render(summary, source) {
-  current = summary;
-  const account = summary.account || {};
-  const plan = get("plan");
-  plan.textContent = account.plan_type ? String(account.plan_type).toUpperCase() : "";
-  plan.hidden = !plan.textContent;
-  get("source").hidden = false;
-  get("source").textContent = source;
-  get("source").dataset.live = String(source === "实时同步");
-  const generated = dateText(stamp(summary.generated_at_epoch, summary.generated_at));
-  get("timestamp").textContent = generated === "—" ? "采集时间未知" : "更新于 " + generated;
-  const devices = records(summary.devices);
-  const attribution = quotaParts(summary);
-  limitInput.value = String(limitOverride ?? defaultMemberLimit(account));
-  get("broadcast-status").textContent = "";
-  get("broadcast-fallback").hidden = true;
-  renderMembers(summary);
-  renderKpis(summary, attribution, devices);
-  renderDeviceTable(devices);
-  renderDonut(attribution);
-  renderModels(records(summary.models));
-  renderTimeline(records(summary.timeline), devices);
-  updateCountdown();
-}
-
-function setMessage(message) { get("message").textContent = message; }
-
-function validated(summary) {
-  if (!summary || typeof summary !== "object" || Array.isArray(summary)
-      || !summary.account || typeof summary.account !== "object" || Array.isArray(summary.account)
-      || !Array.isArray(summary.devices)) {
-    throw new Error("应包含 account 对象和 devices 列表");
-  }
-  return summary;
-}
-
-async function refresh() {
-  const id = ++requestId;
-  get("refresh").disabled = true;
-  setMessage("正在刷新 API 数据…");
-  try {
-    const response = await fetch(payload.api_url, {cache: "no-store"});
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const summary = validated(await response.json());
-    if (id !== requestId) return;
-    render(summary, "实时同步");
-    setMessage("API 数据已刷新");
-  } catch (error) {
-    if (id === requestId) setMessage("刷新失败 · " + error.message);
-  } finally {
-    get("refresh").disabled = false;
-  }
-}
-
-get("import-json").addEventListener("click", () =&gt; get("file").click());
-get("file").addEventListener("change", async (event) =&gt; {
-  const file = event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-  const id = ++requestId;
-  try {
-    const summary = validated(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
-    if (id !== requestId) return;
-    render(summary, summary.is_demo ? "示例数据" : "本地文件");
-    setMessage("已打开 " + file.name);
-  } catch (error) {
-    if (id === requestId) setMessage("无法读取 summary.json · " + error.message);
-  }
-});
-
-const dashboardPage = get("dashboard-page");
-const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-const themeToggle = get("theme-toggle");
-
-function syncThemeControl() {
-  const theme = dashboardPage.dataset.cqmTheme ?? (systemTheme.matches ? "dark" : "light");
-  dashboardPage.dataset.themeCurrent = theme;
-  const label = theme === "dark" ? "切换浅色主题" : "切换深色主题";
-  themeToggle.setAttribute("aria-label", label);
-  themeToggle.title = label;
-}
-
-themeToggle.addEventListener("click", () =&gt; {
-  dashboardPage.dataset.cqmTheme = dashboardPage.dataset.themeCurrent === "dark" ? "light" : "dark";
-  syncThemeControl();
-});
-systemTheme.addEventListener("change", syncThemeControl);
-syncThemeControl();
-
-render(current, current.is_demo ? "示例数据" : "汇总快照");
-if (payload.api_url) {
-  get("refresh").hidden = false;
-  get("refresh").addEventListener("click", refresh);
-  if (payload.auto_refresh) refresh();
-}
-setInterval(updateCountdown, 1000 * 10);
-
-})();
-&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
-'></iframe>
+    <section class="cqm-panel">
+      <h4 id="preview-donut-title">已用周额度归因</h4>
+      <div class="cqm-preview-breakdown">
+        <svg viewBox="0 0 100 100" role="img" aria-labelledby="preview-donut-title">
+          <g fill="none" stroke-width="7"><circle cx="50" cy="50" r="38" stroke="var(--cqm-remaining)"/>
+            <circle cx="50" cy="50" r="38" pathLength="100" stroke="#3b82f6" stroke-linecap="round" stroke-dasharray="33.328 66.672" stroke-dashoffset="-0.000" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="38" pathLength="100" stroke="#8b5cf6" stroke-linecap="round" stroke-dasharray="27.174 72.826" stroke-dashoffset="-35.128" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="38" pathLength="100" stroke="#06b6d4" stroke-linecap="round" stroke-dasharray="19.226 80.774" stroke-dashoffset="-64.103" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="38" pathLength="100" stroke="#ec4899" stroke-linecap="round" stroke-dasharray="6.662 93.338" stroke-dashoffset="-85.128" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="38" pathLength="100" stroke="#f59e0b" stroke-linecap="round" stroke-dasharray="4.610 95.390" stroke-dashoffset="-93.590" transform="rotate(-90 50 50)"/>
+          </g>
+          <text class="cqm-preview-donut-total" x="50" y="53" text-anchor="middle">78.0%</text>
+          <text class="cqm-preview-donut-label" x="50" y="63" text-anchor="middle">账号周额度已用</text>
+        </svg>
+        <ul class="cqm-preview-legend"><li><span class="cqm-preview-dot" style="background:#3b82f6"></span>林工-Win台式机<strong>35.13%</strong></li><li><span class="cqm-preview-dot" style="background:#8b5cf6"></span>陈工-Win工作站<strong>28.97%</strong></li><li><span class="cqm-preview-dot" style="background:#06b6d4"></span>王工-Mac主力<strong>21.03%</strong></li><li><span class="cqm-preview-dot" style="background:#ec4899"></span>周工-Win笔记本<strong>8.46%</strong></li><li><span class="cqm-preview-dot" style="background:#f59e0b"></span>未统计端残差（Web / App）<strong>6.41%</strong></li></ul>
+      </div>
+    </section>
+        <section class="cqm-panel"><h4>告警与校准动态</h4><ul class="cqm-preview-alerts"><li data-level="critical"><strong>严重</strong>林工-Win台式机 27.4%，超过成员红线 2.4 个百分点。</li><li data-level="warning"><strong>预警</strong>陈工-Win工作站 22.6%，距离成员红线还有 2.4 个百分点。</li><li data-level="warning"><strong>预警</strong>王工-Mac主力 16.4%，按当前节奏预计达到 25.5%。</li><li data-level="info"><strong>提示</strong>有模型使用回退价格，可在下方展开查看模型消耗与缓存明细。</li></ul>
+          <p class="cqm-preview-calibration">基于 6 段单机独跑窗口拟合，累计官方周额度增量为 14.0%。</p></section>
+      </div>
+      <details class="cqm-panel cqm-preview-drawer"><summary>模型消耗与缓存明细</summary><div class="cqm-scroll" tabindex="0" aria-label="模型消耗与缓存明细数据"><table class="cqm-preview-table"><thead><tr><th scope="col">模型</th><th scope="col">加权成本</th><th scope="col">占成本比</th><th scope="col">输入缓存命中率</th></tr></thead><tbody><tr><td>gpt-6.2-sol</td><td>$31.20</td><td>68.4%</td><td>76.0%</td></tr><tr><td>gpt-5.4</td><td>$12.85</td><td>28.2%</td><td>73.5%</td></tr><tr><td>custom-preview（回退价格）</td><td>$1.58</td><td>3.5%</td><td>80.0%</td></tr></tbody></table></div></details>
+      <details class="cqm-panel cqm-preview-drawer"><summary>7 天并发趋势数据</summary><div class="cqm-scroll" tabindex="0" aria-label="7 天并发趋势数据数据"><table class="cqm-preview-table"><thead><tr><th scope="col">时段</th><th scope="col">等价加权成本</th><th scope="col">官方周额度</th></tr></thead><tbody><tr><td>周窗口第 2 小时</td><td>$1.13</td><td>2.0%</td></tr><tr><td>周窗口第 10 小时</td><td>$3.13</td><td>7.0%</td></tr><tr><td>周窗口第 16 小时</td><td>$3.25</td><td>12.0%</td></tr><tr><td>周窗口第 25 小时</td><td>$4.38</td><td>19.0%</td></tr><tr><td>周窗口第 34 小时</td><td>$3.13</td><td>25.0%</td></tr><tr><td>周窗口第 40 小时</td><td>$2.38</td><td>29.0%</td></tr><tr><td>周窗口第 51 小时</td><td>$6.75</td><td>41.0%</td></tr><tr><td>周窗口第 63 小时</td><td>$4.00</td><td>48.0%</td></tr><tr><td>周窗口第 76 小时</td><td>$3.38</td><td>54.0%</td></tr><tr><td>周窗口第 84 小时</td><td>$5.50</td><td>64.0%</td></tr><tr><td>周窗口第 91 小时</td><td>$5.63</td><td>73.0%</td></tr><tr><td>周窗口第 103 小时</td><td>$3.00</td><td>77.0%</td></tr><tr><td>周窗口第 108 小时</td><td>$0.00</td><td>78.0%</td></tr></tbody></table></div></details>
+    </div>
     </div>
   </section>
 
@@ -2079,11 +899,8 @@ function memberBadge(plan) {
 
 
 const guide = get("team-guide");
-const previewFrame = get("preview-frame");
 const guideTheme = get("guide-theme");
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-let previewRoot;
-let previewObserver;
 
 function syncTheme() {
   const theme = guide.dataset.cqmTheme ?? (systemTheme.matches ? "dark" : "light");
@@ -2091,35 +908,17 @@ function syncTheme() {
   const label = theme === "dark" ? "切换浅色主题" : "切换深色主题";
   guideTheme.setAttribute("aria-label", label);
   guideTheme.title = label;
-  if (previewRoot && previewRoot.dataset.themeCurrent !== theme) {
-    previewRoot.querySelector("#theme-toggle").click();
-  }
 }
 
-function connectPreview() {
-  try {
-    previewRoot = previewFrame.contentDocument?.getElementById("dashboard-page");
-  } catch {
-    return;
-  }
-  if (!previewRoot) return;
-  syncTheme();
-  const resize = () => { previewFrame.style.height = Math.ceil(previewRoot.getBoundingClientRect().height) + "px"; };
-  resize();
-  previewObserver?.disconnect();
-  previewObserver = new ResizeObserver(resize);
-  previewObserver.observe(previewRoot);
-}
-previewFrame.addEventListener("load", connectPreview);
 guideTheme.addEventListener("click", () => {
   guide.dataset.cqmTheme = guide.dataset.themeCurrent === "dark" ? "light" : "dark";
   syncTheme();
 });
 systemTheme.addEventListener("change", syncTheme);
 syncTheme();
-connectPreview();
 
 const data = JSON.parse(get("cqm-data").textContent);
+get("sim-members").replaceChildren();
 const simInputs = data.simulator.map((sample, index) => {
   const host = element("article", null, "cqm-sim-member");
   const name = element("h4", memberName(sample));
@@ -2194,6 +993,8 @@ function activateTab(selected, focus) {
   selected.closest(".cqm-step").querySelector("[role=status]").textContent = "";
   if (focus) selected.focus();
 }
+activateTab(tabs[0], false);
+get("setup-tabs").hidden = false;
 tabs.forEach((tab, index) => {
   tab.addEventListener("click", () => activateTab(tab, false));
   tab.addEventListener("keydown", (event) => {

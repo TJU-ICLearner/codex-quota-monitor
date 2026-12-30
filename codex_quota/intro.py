@@ -7,13 +7,55 @@ from html import escape
 from math import isfinite
 from pathlib import Path
 
-from .dashboard import _DASHBOARD_SHARED_JS, _html_document, _write_html, build_demo_summary
+from .dashboard import (
+    _DASHBOARD_BODY,
+    _DASHBOARD_CSS,
+    _DASHBOARD_JS,
+    _DASHBOARD_SHARED_JS,
+    _html_document,
+    _write_html,
+    build_demo_summary,
+)
 
 
 _TITLE = "Codex 成员周额度监控 · 使用手册"
 _DASHBOARD_URL = "https://codex-quota-monitor.xiaotianma.workers.dev"
 _UNINSTALL_WINDOWS = r"powershell -ExecutionPolicy Bypass -File installers\setup-windows.ps1 -Uninstall"
 _UNINSTALL_UNIX = "bash installers/setup-macos-linux.sh --uninstall"
+
+
+def _dashboard_fragment(source: str, start: str, stop: str) -> str:
+    """Include the dashboard's named chart sections without its page or API."""
+    first = source.index(start)
+    return source[first:source.index(stop, first)]
+
+
+# Reuse the v1.5 renderer and styles verbatim so both views draw the same curves.
+_PREVIEW_TREND_CSS = (
+    _dashboard_fragment(_DASHBOARD_CSS, ".cqm-page .cqm-details {", ".cqm-footer {")
+    + _dashboard_fragment(_DASHBOARD_CSS, ".cqm-trend-heading {", "@media (max-width: 820px)")
+)
+_PREVIEW_TREND_JS = (
+    _dashboard_fragment(_DASHBOARD_JS, 'const svgNS =', 'const int =')
+    + _dashboard_fragment(_DASHBOARD_JS, 'const stamp =', 'function cacheRate')
+    + _dashboard_fragment(_DASHBOARD_JS, '// Fritsch–Carlson tangent limiter', 'const payload =')
+    + _dashboard_fragment(_DASHBOARD_JS, 'let trendMode =', 'function updateCountdown')
+)
+
+
+def _preview_trend_panel(limit: float) -> str:
+    # The native disclosure is open by default and remains collapsible.
+    panel = _dashboard_fragment(_DASHBOARD_BODY, '<details id="timeline-details"', '<h3>校准诊断')
+    panel = panel.replace('class="cqm-panel cqm-details">', 'class="cqm-panel cqm-details cqm-preview-trend" open>', 1)
+    panel = panel.replace(
+        '<div id="timeline" class="cqm-trend-host"></div>',
+        '<div id="timeline" class="cqm-trend-host">'
+        f'<noscript><p class="cqm-empty">{limit:g}% 成员红线。下方「7 天并发趋势数据」保留了各采样时段。</p></noscript>'
+        '</div>',
+        1,
+    )
+    return panel + "</details>"
+
 
 _INTRO_CSS = """
 .cqm-intro {
@@ -37,6 +79,9 @@ _INTRO_CSS = """
   --cqm-series-b: #8b5cf6;
   --cqm-series-c: #06b6d4;
   --cqm-series-d: #ec4899;
+  --cqm-unknown: light-dark(#7d8da3,#9aabc3);
+  --cqm-solo: light-dark(#0f766e,#5eead4);
+  --cqm-elevation: 0 1px 2px light-dark(rgba(15,23,42,.04),rgba(0,0,0,.22));
   padding: 0 clamp(14px, 3vw, 44px) 48px;
   color: var(--cqm-ink);
   background: radial-gradient(ellipse 90% 340px at 50% -110px, var(--cqm-aura), transparent 72%), var(--cqm-canvas);
@@ -190,6 +235,12 @@ _INTRO_CSS = """
 .cqm-preview-header h3 { font-size: clamp(17px, 2vw, 23px); }
 .cqm-preview-header p { font-size: 12px; color: var(--cqm-muted); }
 .cqm-preview .cqm-panel { padding: 12px; }
+.cqm-preview .cqm-preview-trend { margin-top: 10px; padding-block: 0 12px; }
+.cqm-preview .cqm-preview-trend:not([open]) { padding-bottom: 0; }
+.cqm-preview-trend .cqm-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 12px; margin-bottom: 9px; }
+.cqm-preview-trend .cqm-section-heading h2 { font-size: 16px; }
+.cqm-preview-trend .cqm-section-heading p, .cqm-preview-trend .cqm-footnote { font-size: 11.5px; }
+.cqm-preview-trend .cqm-labeled-key { display: flex; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
 .cqm-preview-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
 .cqm-preview-kpi h4 { margin: 0; color: var(--cqm-muted); font-size: 12px; }
 .cqm-preview-kpi strong { display: block; margin-block: 4px; font-size: clamp(21px,3vw,30px); letter-spacing: -.04em; line-height: 1.2; }
@@ -968,6 +1019,7 @@ def _preview_dashboard(summary: dict) -> str:
         <section class="cqm-panel cqm-preview-kpi"><h4>未统计端残差（Web / App）</h4><strong>{_percent(residual)}</strong>
           <span class="cqm-badge cqm-meta-pill">{calibration_label}</span><p>占已用 {_percent(_number(account, "residual_share_of_used_percent"))}</p></section>
       </div>
+      {_preview_trend_panel(limit).strip()}
       <section class="cqm-panel cqm-preview-group"><h4>各成员周额度消耗监控（{limit:g}% 警告红线）</h4>
         <div id="preview-members" class="cqm-preview-rows">{"".join(member_cards) or "<p>暂无成员用量。</p>"}</div>
       </section>
@@ -982,10 +1034,29 @@ def _preview_dashboard(summary: dict) -> str:
     """
 
 
+def _preview_trend_data(summary: dict) -> dict:
+    """Expose only the same numeric samples and display fields the preview uses."""
+    timeline = []
+    for bucket in summary.get("timeline") or []:
+        sample = _project(bucket, "bucket_epoch bucket_iso total_cost_usd secondary_used_percent")
+        costs = bucket.get("by_device") or {}
+        sample["by_device"] = {key: _number(costs, key) for key in costs if _number(costs, key) is not None}
+        timeline.append(sample)
+    return {
+        "account": _project(summary.get("account"), "member_limit_percent"),
+        "window": _project(summary.get("window"), "start_epoch"),
+        "calibration": _project(summary.get("calibration"), "usd_per_percent"),
+        "devices": [_project(device, "id device_id member_name display_name quota_points_used window_aligned")
+                    for device in summary.get("devices") or []],
+        "timeline": timeline,
+    }
+
+
 def render_intro_html(sample_summary: dict | None = None) -> str:
     """Render the guide and its data-driven reference dashboard in one document."""
     demo = build_demo_summary()
-    preview = _preview_dashboard(demo if sample_summary is None else sample_summary)
+    summary = demo if sample_summary is None else sample_summary
+    preview = _preview_dashboard(summary)
     preview = "\n".join(line.rstrip() for line in preview.strip().splitlines())
     body = (
         _INTRO_BODY.replace("__URL__", _DASHBOARD_URL)
@@ -994,10 +1065,15 @@ def render_intro_html(sample_summary: dict | None = None) -> str:
         .replace("__FAQ__", _faq())
         .replace("__PREVIEW__", preview)
     )
-    data = {"simulator": [
-        _project(member, "member_name os weighted_cost_usd") for member in demo["devices"]
-    ]}
-    return _html_document(_TITLE, body, _INTRO_CSS, data, _INTRO_JS, shared_js=_DASHBOARD_SHARED_JS)
+    data = {
+        "simulator": [_project(member, "member_name os weighted_cost_usd") for member in demo["devices"]],
+        "previewTrend": _preview_trend_data(summary),
+    }
+    trend_js = "{\nconst current = data.previewTrend;\nconst limitOverride = null;\n" + _PREVIEW_TREND_JS
+    trend_js += "renderTimeline(current);\n}\n"
+    return _html_document(
+        _TITLE, body, _INTRO_CSS + _PREVIEW_TREND_CSS, data, _INTRO_JS + trend_js, shared_js=_DASHBOARD_SHARED_JS,
+    )
 
 
 def write_intro_html(output_path: str | Path, sample_summary: dict | None = None) -> Path:

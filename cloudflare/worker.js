@@ -5,13 +5,22 @@ const ACTIVITY_PADDING = 300;
 const DAY_SECONDS = 24 * 3600;
 const WEEK_MINUTES = 7 * 24 * 60;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_CONFIG_BYTES = 256 * 1024;
 const HISTORY_TTL = 90 * DAY_SECONDS;
 const COOKIE_NAME = "cqm_token";
 const ENCODER = new TextEncoder();
 const DECODER = new TextDecoder("utf-8", { fatal: true });
 const DATA_ROUTE_METHODS = new Map([
-  ["/api/summary", "GET"], ["/api/devices", "GET"], ["/api/history", "GET"], ["/api/snapshot", "POST"],
+  ["/api/summary", ["GET"]], ["/api/devices", ["GET"]], ["/api/history", ["GET"]],
+  ["/api/snapshot", ["POST"]], ["/api/members-config", ["GET", "PUT", "POST"]], ["/api/devices/delete", ["POST"]],
 ]);
+const DEVICE_ROUTE = "/api/devices/";
+const DEVICE_ID = /^[a-z0-9][a-z0-9_-]{0,127}$/;
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+};
 const USAGE_FIELDS = [
   "events_counted", "input_tokens", "uncached_input_tokens", "cached_input_tokens",
   "cache_write_input_tokens", "output_tokens", "reasoning_output_tokens", "total_tokens",
@@ -477,6 +486,61 @@ h3 { font-size: 15px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
   .cqm-page * { animation: none !important; transition: none !important; }
 }
+
+.cqm-primary-trend { margin-top: 12px; }
+.cqm-history-select, .cqm-admin-input {
+  font: inherit; color: var(--cqm-ink); background: var(--cqm-surface);
+  border: 1px solid var(--cqm-line); border-radius: 8px; min-width: 0; padding: 6px 9px;
+}
+.cqm-history-select { border-radius: 999px; min-height: 36px; font-size: 12px; font-weight: 650; }
+.cqm-history-banner, .cqm-auth-notice {
+  margin: 0 0 10px; padding: 7px 10px; border-radius: 9px;
+  background: var(--cqm-accent-bg); color: var(--cqm-accent-ink); font-size: 12px;
+}
+.cqm-history-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; justify-content: space-between; }
+.cqm-history-banner button { min-height: 28px; padding-block: 4px; }
+.cqm-admin {
+  width: min(850px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px);
+  margin: auto; padding: 0; border: 1px solid var(--cqm-line); border-radius: 16px;
+  background: var(--cqm-surface); color: var(--cqm-ink);
+  box-shadow: 0 16px 66px rgba(8,15,32,.25);
+}
+.cqm-admin::backdrop { background: rgba(8,15,32,.52); backdrop-filter: blur(4px); }
+.cqm-admin-form { display: flex; flex-direction: column; max-height: min(760px, 90dvh); }
+.cqm-admin-header, .cqm-admin-footer, .cqm-admin-default {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px 12px;
+}
+.cqm-admin-header, .cqm-admin-footer { padding: 12px 16px; }
+.cqm-admin-header { border-bottom: 1px solid var(--cqm-line); }
+.cqm-admin-header h2 { font-size: 19px; }
+.cqm-admin-footer { border-top: 1px solid var(--cqm-line); flex-wrap: wrap; }
+.cqm-admin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.cqm-admin-body { min-height: 0; overflow-y: auto; }
+.cqm-admin-fields { margin: 0; padding: 12px 16px; border: 0; min-width: 0; }
+.cqm-admin-default { padding: 9px 11px; border-radius: 9px; background: var(--cqm-neutral); font-size: 13px; font-weight: 700; }
+.cqm-admin-default input { width: 76px; }
+.cqm-admin-rows { margin-top: 10px; display: grid; gap: 7px; }
+.cqm-admin-row { padding: 9px; border: 1px solid var(--cqm-line); border-radius: 9px; min-width: 0; }
+.cqm-admin-device, .cqm-admin-edit { display: flex; gap: 5px 8px; align-items: center; flex-wrap: wrap; }
+.cqm-admin-device { margin-bottom: 7px; font-size: 12px; }
+.cqm-admin-device .cqm-code { color: var(--cqm-muted); overflow-wrap: anywhere; }
+.cqm-admin-device .cqm-admin-delete { margin-inline-start: auto; min-height: 27px; padding: 4px 8px; }
+.cqm-admin-delete[data-armed="true"] {
+  border-color: transparent; background: #b91c1c; color: #fff;
+}
+.cqm-admin-edit { display: grid; grid-template-columns: minmax(0,1fr) minmax(90px,.54fr) minmax(0,1fr); }
+.cqm-admin-edit label { display: grid; gap: 3px; font-size: 11px; color: var(--cqm-muted); }
+.cqm-admin-edit input { width: 100%; font-size: 12px; }
+.cqm-admin-status { font-size: 12px; color: var(--cqm-muted); }
+.cqm-admin-status[data-tone="error"] { color: light-dark(#a52425,#fca5a5); }
+.cqm-admin-status[data-tone="success"] { color: var(--cqm-positive); }
+.cqm-admin-save { background: #2563eb; color: white; border-color: transparent; }
+.cqm-admin-save:hover { background: #1d4ed8; }
+@media (max-width: 560px) {
+  .cqm-admin-header, .cqm-admin-footer, .cqm-admin-fields { padding-inline: 10px; }
+  .cqm-admin-edit { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .cqm-admin-edit label:last-child { grid-column: 1 / -1; }
+}
 </style>
 </head>
 <body>
@@ -498,13 +562,22 @@ h3 { font-size: 15px; line-height: 1.4; }
       <button type="button" class="cqm-action" id="refresh" hidden>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/></svg>刷新
       </button>
+      <select id="history-week-select" class="cqm-history-select" aria-label="切换统计周期" hidden>
+        <option value="">本周（实时）</option>
+      </select>
+      <button type="button" class="cqm-action" id="open-member-admin" hidden>成员管理</button>
       <button type="button" class="cqm-action cqm-action-icon" id="theme-toggle" aria-label="切换深色主题" title="切换深色主题">
         <svg data-cqm-icon="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 15.2A8.7 8.7 0 0 1 8.8 3.4a9 9 0 1 0 11.8 11.8Z"/></svg>
         <svg data-cqm-icon="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
       </button>
     </div>
   </header>
+  <p id="auth-notice" class="cqm-auth-notice" role="alert" hidden>登录已失效，请重新加载页面并登录后再试。</p>
   <p id="message" class="cqm-source-message" role="status"></p>
+  <div id="history-banner" class="cqm-history-banner" hidden>
+    <span id="history-label" role="status"></span>
+    <button type="button" class="cqm-action" id="return-live-week">返回本周实时</button>
+  </div>
   <p id="broadcast-status" class="cqm-copy-status" role="status"></p>
   <textarea id="broadcast-fallback" class="cqm-copy-fallback" aria-label="可手动复制的群播报" readonly hidden></textarea>
   <noscript><p class="cqm-panel">启用 JavaScript 以查看图表并读取本地 JSON。</p></noscript>
@@ -548,6 +621,18 @@ h3 { font-size: 15px; line-height: 1.4; }
     <p id="single-member-hint" class="cqm-member-hint" hidden>其他成员运行安装脚本上报后，将自动在此按周消耗降序展示。</p>
     <p id="no-devices" class="cqm-empty" hidden>尚无成员用量。可导入 summary.json 查看。</p>
   </section>
+  <section id="timeline-details" class="cqm-panel cqm-primary-trend" aria-labelledby="trend-heading">
+      <header class="cqm-section-heading cqm-trend-heading">
+        <div><h2 id="trend-heading">7 天并发趋势 <span id="timeline-count" class="cqm-badge cqm-number"></span></h2><p class="cqm-muted" id="trend-description">按各成员本周额度归一，虚线为账号官方周额度。</p></div>
+        <div class="cqm-trend-switch" role="group" aria-label="趋势图显示方式">
+          <button id="trend-cumulative" type="button" data-trend-mode="cumulative" aria-pressed="true" aria-controls="timeline">累计周额度曲线</button>
+          <button id="trend-hourly" type="button" data-trend-mode="hourly" aria-pressed="false" aria-controls="timeline">分时并发曲线</button>
+        </div>
+      </header>
+      <div id="timeline" class="cqm-trend-host"></div>
+      <div id="timeline-legend" class="cqm-timeline-legend"></div>
+      <p id="timeline-detail" class="cqm-footnote"></p>
+  </section>
   <div class="cqm-sections">
     <div class="cqm-overview">
       <section class="cqm-panel">
@@ -585,19 +670,8 @@ h3 { font-size: 15px; line-height: 1.4; }
       </div>
       <p id="no-token-details" class="cqm-empty" hidden>尚无成员 Token 记录。</p>
     </details>
-    <details id="timeline-details" class="cqm-panel cqm-details">
-      <summary>7 天并发趋势图 <span id="timeline-count" class="cqm-badge cqm-number"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <header class="cqm-section-heading cqm-trend-heading">
-        <div><h2 id="trend-heading">成员并发时间线</h2><p class="cqm-muted" id="trend-description">按各成员本周额度归一，虚线为账号官方周额度。</p></div>
-        <div class="cqm-trend-switch" role="group" aria-label="趋势图显示方式">
-          <button id="trend-cumulative" type="button" data-trend-mode="cumulative" aria-pressed="true" aria-controls="timeline">累计周额度曲线</button>
-          <button id="trend-hourly" type="button" data-trend-mode="hourly" aria-pressed="false" aria-controls="timeline">分时并发曲线</button>
-        </div>
-      </header>
-      <div id="timeline" class="cqm-trend-host"></div>
-      <div id="timeline-legend" class="cqm-timeline-legend"></div>
-      <p id="timeline-detail" class="cqm-footnote"></p>
-      <h3>校准诊断</h3>
+    <details id="calibration-details" class="cqm-panel cqm-details">
+      <summary>校准诊断</summary>
       <p id="calibration-note" class="cqm-muted cqm-kpi-note"></p>
       <p id="primary" class="cqm-muted"></p>
     </details>
@@ -609,6 +683,29 @@ h3 { font-size: 15px; line-height: 1.4; }
     <input type="file" id="file" aria-label="选择本地 summary.json" accept=".json,application/json" hidden>
   </footer>
  </div>
+ <dialog id="member-admin-modal" class="cqm-admin" aria-labelledby="member-admin-title" hidden>
+   <form id="member-admin-form" class="cqm-admin-form">
+     <header class="cqm-admin-header">
+       <h2 id="member-admin-title">成员管理</h2>
+       <button type="button" class="cqm-action cqm-action-icon" data-admin-close aria-label="关闭成员管理">×</button>
+     </header>
+     <div class="cqm-admin-body">
+       <fieldset id="member-admin-fields" class="cqm-admin-fields" disabled>
+         <label class="cqm-admin-default" for="member-admin-default-limit">默认单成员红线 (%)
+           <input id="member-admin-default-limit" class="cqm-admin-input" type="number" min="1" max="100" step="1" required>
+         </label>
+         <div id="member-admin-rows" class="cqm-admin-rows"></div>
+       </fieldset>
+     </div>
+     <footer class="cqm-admin-footer">
+       <p id="member-admin-status" class="cqm-admin-status" role="status"></p>
+       <div class="cqm-admin-actions">
+         <button type="button" class="cqm-action" data-admin-close>取消</button>
+         <button type="submit" id="member-admin-save" class="cqm-action cqm-admin-save" disabled>保存并立即生效</button>
+       </div>
+     </footer>
+   </form>
+ </dialog>
 </main>
 
 <script type="application/json" id="cqm-data">{"summary":{"account":{},"devices":[]},"api_url":"/api/summary","auto_refresh":true}</script>
@@ -1293,7 +1390,6 @@ function renderTimeline(summary) {
   const detail = get("timeline-detail");
   const items = records(summary.timeline);
   get("timeline-count").textContent = items.length + " 个时段";
-  if (!get("timeline-details").open) return;
   timelineWidth = host.clientWidth;
   const {data, lines} = buildTrendData(summary);
   legend.replaceChildren();
@@ -1342,6 +1438,7 @@ function renderTimeline(summary) {
 const payload = JSON.parse(get("cqm-data").textContent);
 let current = payload.summary;
 let requestId = 0;
+let shownWeek = "";
 let limitOverride = null;
 let currentMemberPlans = [];
 let trendMode = "cumulative";
@@ -1356,15 +1453,15 @@ for (const button of trendButtons) {
     renderTimeline(current);
   });
 }
-get("timeline-details").addEventListener("toggle", () => renderTimeline(current));
 const trendResize = new ResizeObserver(() => {
-  if (get("timeline-details").open && get("timeline").clientWidth !== timelineWidth) renderTimeline(current);
+  if (get("timeline").clientWidth !== timelineWidth) renderTimeline(current);
 });
 trendResize.observe(get("timeline"));
 
 
 function updateCountdown() {
   if (!current) return;
+  if (shownWeek) { get("weekly-reset").textContent = "该统计周已归档"; return; }
   const window = current.window || {};
   const generated = stamp(current.generated_at_epoch, current.generated_at);
   const reset = stamp(window.resets_at, window.resets_at_iso);
@@ -1536,7 +1633,7 @@ function groupBroadcast() {
   const limit = limitOverride ?? defaultMemberLimit(account);
   const residual = number(account.residual_quota_points);
   const lines = [
-    "Codex 账号周额度播报",
+    shownWeek ? "Codex 历史周 " + shownWeek + " 额度播报" : "Codex 账号周额度播报",
     "总消耗 " + percent(number(account.secondary_used_percent)) + " · " + get("weekly-reset").textContent,
     "成员警告红线 " + limitText(limit)
   ];
@@ -1572,7 +1669,7 @@ async function copyBroadcast() {
 
 const limitInput = get("member-limit");
 function applyLimit() {
-  if (limitInput.value === "" || !limitInput.validity.valid) return;
+  if (shownWeek || limitInput.value === "" || !limitInput.validity.valid) return;
   limitOverride = limitInput.valueAsNumber;
   get("broadcast-status").textContent = "";
   get("broadcast-fallback").hidden = true;
@@ -1630,21 +1727,274 @@ function validated(summary) {
   return summary;
 }
 
-async function refresh() {
+const summaryEndpoint = payload.api_url ? new URL(payload.api_url, document.baseURI) : null;
+const historyWeek = get("history-week-select");
+const memberAdmin = get("member-admin-modal");
+const adminForm = get("member-admin-form");
+const adminFields = get("member-admin-fields");
+const adminDefault = get("member-admin-default-limit");
+const adminRows = get("member-admin-rows");
+const adminSave = get("member-admin-save");
+const adminStatus = get("member-admin-status");
+let historyRequest = 0;
+let adminLoad = 0;
+let adminBusy = false;
+let adminEditable = false;
+let adminRules = Object.create(null);
+const adminDevices = new Map();
+let armedDelete = null;
+
+function apiEndpoint(path) {
+  return new URL(path, summaryEndpoint);
+}
+
+async function apiJSON(url, options = {}) {
+  const response = await fetch(url, {...options, cache: "no-store", credentials: "same-origin"});
+  if (response.status === 401) {
+    get("auth-notice").hidden = false;
+    throw new Error("登录已失效，请重新加载页面并登录后再试");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = typeof body?.error === "string" ? " · " + body.error : "";
+    throw new Error("HTTP " + response.status + detail);
+  }
+  return response.json();
+}
+
+async function loadHistory() {
+  const id = ++historyRequest;
+  try {
+    const result = await apiJSON(apiEndpoint("history"));
+    if (id !== historyRequest || !Array.isArray(result.weeks)) return;
+    const selected = historyWeek.value;
+    const weeks = new Set(result.weeks.filter((week) => typeof week === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(week)));
+    if (selected) weeks.add(selected);
+    const options = [new Option("本周（实时）", "")];
+    for (const week of [...weeks].sort().reverse()) options.push(new Option("历史周 " + week, week));
+    historyWeek.replaceChildren(...options);
+    historyWeek.value = selected;
+  } catch {
+    // Older servers can still serve the current summary without history support.
+  }
+}
+
+function showWeek(week) {
+  if (shownWeek !== week) {
+    limitOverride = null;
+    trendSelectedTime = null;
+  }
+  shownWeek = week;
+  const archived = Boolean(week);
+  historyWeek.value = week;
+  get("history-banner").hidden = !archived;
+  get("history-label").textContent = archived ? "历史周归档 · " + week + "（只读）" : "";
+  get("open-member-admin").disabled = archived;
+  for (const control of [limitInput, get("increase-limit"), get("decrease-limit")]) control.disabled = archived;
+}
+
+async function refresh(week = historyWeek.value, updateWeeks = false) {
   const id = ++requestId;
   get("refresh").disabled = true;
-  setMessage("正在刷新 API 数据…");
+  get("open-member-admin").disabled = true;
+  setMessage(week ? "正在加载历史周…" : "正在刷新 API 数据…");
+  if (updateWeeks) loadHistory();
   try {
-    const response = await fetch(payload.api_url, {cache: "no-store"});
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const summary = validated(await response.json());
+    const endpoint = week ? apiEndpoint("history") : summaryEndpoint;
+    if (week) endpoint.searchParams.set("week", week);
+    const summary = validated(await apiJSON(endpoint));
     if (id !== requestId) return;
-    render(summary, "实时同步");
-    setMessage("API 数据已刷新");
+    showWeek(week);
+    render(summary, week ? "历史周归档" : "实时同步");
+    setMessage(week ? "" : "API 数据已刷新");
   } catch (error) {
-    if (id === requestId) setMessage("刷新失败 · " + error.message);
+    if (id !== requestId) return;
+    historyWeek.value = shownWeek;
+    setMessage((week ? "历史周加载失败 · " : "刷新失败 · ") + error.message);
   } finally {
-    get("refresh").disabled = false;
+    if (id === requestId) {
+      get("refresh").disabled = false;
+      get("open-member-admin").disabled = Boolean(shownWeek);
+    }
+  }
+}
+
+function setAdminStatus(message, tone = "") {
+  adminStatus.textContent = message;
+  adminStatus.dataset.tone = tone;
+}
+
+function setAdminBusy(busy) {
+  adminBusy = busy;
+  adminFields.disabled = busy || !adminEditable;
+  adminSave.disabled = busy || !adminEditable;
+  for (const button of memberAdmin.querySelectorAll("[data-admin-close]")) button.disabled = busy;
+}
+
+function resetArmedDelete() {
+  if (armedDelete) {
+    armedDelete.textContent = "删除设备";
+    delete armedDelete.dataset.armed;
+    armedDelete = null;
+  }
+}
+
+function adminField(name, options) {
+  const field = element("label", name);
+  const input = element("input", null, "cqm-admin-input");
+  Object.assign(input, options);
+  field.append(input);
+  return {field, input};
+}
+
+function addAdminDevice(device) {
+  if (typeof device.id !== "string" || !device.id || device.id === "." || device.id === "..") return;
+  const id = device.id;
+  const rule = adminRules[id] || {};
+  const row = element("article", null, "cqm-admin-row");
+  row.dataset.deviceId = id;
+  const identity = element("header", null, "cqm-admin-device");
+  identity.append(element("strong", device.display_name || device.raw_display_name || id),
+    element("span", id, "cqm-code"));
+  if (device.os) identity.append(element("span", device.os === "Darwin" ? "macOS" : device.os, "cqm-badge"));
+  const weekly = number(device.quota_points_used);
+  if (weekly !== null) identity.append(element("span", percent(weekly), "cqm-number"));
+  if (device.last_seen_iso) {
+    identity.append(element("span", dateText(stamp(null, device.last_seen_iso)), "cqm-muted"));
+  }
+  const remove = element("button", "删除设备", "cqm-action cqm-admin-delete");
+  remove.type = "button";
+  remove.addEventListener("click", () => deleteAdminDevice(id, remove));
+  identity.append(remove);
+
+  const name = adminField("中文显示名", {type: "text", placeholder: device.raw_display_name || id,
+    value: device.configured_display_name ?? rule.display_name ?? ""});
+  const limit = adminField("专属红线 %", {type: "number", min: "0.01", max: "100", step: "any",
+    placeholder: "跟随默认", value: device.configured_limit_percent ?? rule.limit_percent ?? ""});
+  const group = adminField("合并归属", {type: "text", placeholder: "可选：填同一成员名合并",
+    value: device.configured_group_as ?? rule.group_as ?? ""});
+  const edit = element("div", null, "cqm-admin-edit");
+  edit.append(name.field, limit.field, group.field);
+  row.append(identity, edit);
+  adminRows.append(row);
+  adminDevices.set(id, {row, name: name.input, limit: limit.input, group: group.input});
+}
+
+async function openMemberAdmin() {
+  if (get("open-member-admin").disabled || memberAdmin.open) return;
+  const pending = ++adminLoad;
+  adminEditable = false;
+  adminRules = Object.create(null);
+  adminDevices.clear();
+  adminRows.replaceChildren();
+  adminDefault.value = "";
+  setAdminBusy(false);
+  setAdminStatus("正在加载成员配置…");
+  memberAdmin.hidden = false;
+  memberAdmin.showModal();
+  try {
+    const result = await apiJSON(apiEndpoint("members-config"));
+    if (pending !== adminLoad || !memberAdmin.open) return;
+    const config = result.config || {};
+    adminEditable = result.editable === true;
+    adminRules = Object.assign(Object.create(null), config.members);
+    adminDefault.value = String(number(config.default_limit_percent) ?? defaultMemberLimit(current.account));
+    for (const device of records(result.devices)) addAdminDevice(device);
+    if (!adminDevices.size) adminRows.append(element("p", "暂无已同步设备。", "cqm-empty"));
+    setAdminStatus(adminEditable ? "" : "当前服务的成员配置为只读。");
+  } catch (error) {
+    if (pending === adminLoad && memberAdmin.open) setAdminStatus("加载失败 · " + error.message, "error");
+  } finally {
+    if (pending === adminLoad && memberAdmin.open) setAdminBusy(false);
+  }
+}
+
+function closeMemberAdmin() {
+  if (adminBusy || !memberAdmin.open) return;
+  adminLoad++;
+  resetArmedDelete();
+  memberAdmin.close();
+  memberAdmin.hidden = true;
+}
+memberAdmin.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeMemberAdmin();
+});
+memberAdmin.addEventListener("click", (event) => {
+  if (event.target === memberAdmin) closeMemberAdmin();
+});
+for (const button of memberAdmin.querySelectorAll("[data-admin-close]")) button.addEventListener("click", closeMemberAdmin);
+
+function applyMemberUpdate(summary) {
+  requestId++;
+  limitOverride = null;
+  showWeek("");
+  get("refresh").disabled = false;
+  render(summary, "实时同步");
+}
+
+adminForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!adminEditable || adminBusy || !adminForm.reportValidity()) return;
+  resetArmedDelete();
+  const members = Object.assign(Object.create(null), adminRules);
+  for (const [id, fields] of adminDevices) {
+    const rule = {};
+    if (fields.name.value.trim()) rule.display_name = fields.name.value.trim();
+    if (fields.limit.value !== "") rule.limit_percent = fields.limit.valueAsNumber;
+    if (fields.group.value.trim()) rule.group_as = fields.group.value.trim();
+    if (Object.keys(rule).length) members[id] = rule;
+    else delete members[id];
+  }
+  const defaultLimit = adminDefault.valueAsNumber;
+  setAdminBusy(true);
+  setAdminStatus("正在保存成员配置…");
+  try {
+    const update = await apiJSON(apiEndpoint("members-config"), {
+      method: "PUT", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({default_limit_percent: defaultLimit, members}),
+    });
+    const summary = validated(update.summary);
+    adminRules = Object.assign(Object.create(null), update.config?.members ?? members);
+    applyMemberUpdate(summary);
+    setMessage("成员配置已保存并生效");
+    setAdminStatus("已保存并生效", "success");
+  } catch (error) {
+    setAdminStatus("保存失败 · " + error.message, "error");
+  } finally {
+    setAdminBusy(false);
+  }
+});
+
+async function deleteAdminDevice(id, button) {
+  if (!adminEditable || adminBusy) return;
+  if (armedDelete !== button) {
+    resetArmedDelete();
+    armedDelete = button;
+    button.dataset.armed = "true";
+    button.textContent = "确认删除？";
+    setAdminStatus("再次点击将删除该设备、本周历史记录及其专属配置。");
+    return;
+  }
+  resetArmedDelete();
+  setAdminBusy(true);
+  setAdminStatus("正在删除设备…");
+  try {
+    const endpoint = apiEndpoint("devices/" + encodeURIComponent(id));
+    endpoint.search = "include_current_history=1&prune_config=1";
+    const result = await apiJSON(endpoint, {method: "DELETE"});
+    const summary = validated(result.summary);
+    adminDevices.get(id).row.remove();
+    adminDevices.delete(id);
+    delete adminRules[id];
+    if (!adminDevices.size) adminRows.append(element("p", "暂无已同步设备。", "cqm-empty"));
+    applyMemberUpdate(summary);
+    setMessage("设备已删除");
+    setAdminStatus("设备已删除", "success");
+  } catch (error) {
+    setAdminStatus("删除失败 · " + error.message, "error");
+  } finally {
+    setAdminBusy(false);
   }
 }
 
@@ -1654,13 +2004,18 @@ get("file").addEventListener("change", async (event) => {
   event.target.value = "";
   if (!file) return;
   const id = ++requestId;
+  get("refresh").disabled = false;
   try {
     const summary = validated(JSON.parse((await file.text()).replace(/^\\uFEFF/, "")));
     if (id !== requestId) return;
+    showWeek("");
     render(summary, summary.is_demo ? "示例数据" : "本地文件");
     setMessage("已打开 " + file.name);
   } catch (error) {
-    if (id === requestId) setMessage("无法读取 summary.json · " + error.message);
+    if (id === requestId) {
+      get("open-member-admin").disabled = Boolean(shownWeek);
+      setMessage("无法读取 summary.json · " + error.message);
+    }
   }
 });
 
@@ -1686,8 +2041,17 @@ syncThemeControl();
 render(current, current.is_demo ? "示例数据" : "汇总快照");
 if (payload.api_url) {
   get("refresh").hidden = false;
-  get("refresh").addEventListener("click", refresh);
-  if (payload.auto_refresh) refresh();
+  historyWeek.hidden = false;
+  get("open-member-admin").hidden = false;
+  get("refresh").addEventListener("click", () => refresh(historyWeek.value, true));
+  historyWeek.addEventListener("change", () => refresh(historyWeek.value));
+  get("return-live-week").addEventListener("click", () => {
+    historyWeek.value = "";
+    refresh("");
+  });
+  get("open-member-admin").addEventListener("click", openMemberAdmin);
+  if (payload.auto_refresh) refresh("", true);
+  else loadHistory();
 }
 setInterval(updateCountdown, 1000 * 10);
 
@@ -2408,7 +2772,7 @@ function responseHeaders(extra = {}) {
 }
 
 function json(payload, status = 200, extra) {
-  return Response.json(payload, { status, headers: responseHeaders(extra) });
+  return Response.json(payload, { status, headers: responseHeaders({ ...CORS_HEADERS, ...extra }) });
 }
 
 function html(body, status = 200) {
@@ -2606,34 +2970,51 @@ function envNumber(value, fallback) {
   return number(value, fallback);
 }
 
-function validLimit(value) {
-  return Number.isFinite(value) && value > 0 && value <= 100;
+function validLimit(value, incoming) {
+  return Number.isFinite(value) && value > 0 && value <= 100 && (!incoming || value >= 1);
 }
 
-async function aggregationOptions(env) {
-  const input = env.MEMBERS_CONFIG_JSON || await env.QUOTA_KV.get("config:members");
-  let config = {};
-  if (input != null) {
-    try {
-      config = typeof input === "string" ? JSON.parse(input) : input;
-      if (!isObject(config) || (Object.hasOwn(config, "members") && !isObject(config.members))) throw new Error();
-      if (Object.hasOwn(config, "default_limit_percent") && !validLimit(config.default_limit_percent)) throw new Error();
-      for (const [key, rule] of Object.entries(config.members ?? {})) {
-        if (!key.trim() || !isObject(rule)) throw new Error();
-        if (Object.hasOwn(rule, "limit_percent") && !validLimit(rule.limit_percent)) throw new Error();
-        for (const field of ["display_name", "group_as"]) {
-          if (Object.hasOwn(rule, field) && (typeof rule[field] !== "string" || !rule[field].trim())) throw new Error();
-        }
-      }
-    } catch {
-      throw new RequestError(503, "invalid members configuration; check MEMBERS_CONFIG_JSON or KV config:members");
+function normalizeConfig(value, defaultLimit, incoming = false) {
+  if (!isObject(value)) throw new Error("config must be an object");
+  const rules = !incoming && !Object.hasOwn(value, "members") ? {} : value.members;
+  if (!isObject(rules)) throw new Error("members must be an object");
+  const hasLimit = Object.hasOwn(value, "default_limit_percent");
+  const limit = hasLimit ? value.default_limit_percent : defaultLimit;
+  if (!validLimit(limit, incoming && hasLimit)) throw new Error("invalid default_limit_percent");
+  const members = Object.create(null);
+  for (const [id, rule] of Object.entries(rules)) {
+    if (!id.trim() || !isObject(rule)) throw new Error("each device must have a member rule object");
+    const normalized = {};
+    for (const field of ["display_name", "group_as"]) {
+      if (!Object.hasOwn(rule, field)) continue;
+      if (typeof rule[field] !== "string") throw new Error(field + " must be a string");
+      const label = rule[field].trim();
+      if (label) normalized[field] = label;
     }
+    if (rule.limit_percent != null) {
+      if (!validLimit(rule.limit_percent, incoming)) throw new Error("invalid limit_percent");
+      normalized.limit_percent = rule.limit_percent;
+    }
+    if (Object.keys(normalized).length) members[id] = normalized;
   }
-  const defaultLimit = config.default_limit_percent ?? envNumber(env.MEMBER_LIMIT_PERCENT, 25);
-  if (!validLimit(defaultLimit)) throw new RequestError(503, "MEMBER_LIMIT_PERCENT must be greater than 0 and at most 100");
+  return { default_limit_percent: limit, members };
+}
+
+async function loadMembersConfig(env) {
+  const stored = await env.QUOTA_KV.get("config:members");
+  const input = stored ?? (env.MEMBERS_CONFIG_JSON || null);
+  try {
+    const value = typeof input === "string" ? JSON.parse(input) : input;
+    return normalizeConfig(input === null ? {} : value, envNumber(env.MEMBER_LIMIT_PERCENT, 25));
+  } catch {
+    throw new RequestError(503, "invalid members configuration; check KV config:members or MEMBERS_CONFIG_JSON");
+  }
+}
+
+function aggregationOptions(env, config) {
   return {
-    defaultLimit,
-    members: config.members ?? {},
+    defaultLimit: config.default_limit_percent,
+    members: config.members,
     usdPerPercent: envNumber(env.USD_PER_PERCENT, null),
     warn: envNumber(env.WARN_THRESHOLD, 80),
     crit: envNumber(env.CRIT_THRESHOLD, 90),
@@ -2641,25 +3022,105 @@ async function aggregationOptions(env) {
   };
 }
 
-async function summary(env, prefix) {
-  const [snapshots, options] = await Promise.all([loadSnapshots(env.QUOTA_KV, prefix), aggregationOptions(env)]);
-  if (prefix.startsWith("history:") && !snapshots.some(validSnapshot)) throw new RequestError(404, "week not found");
-  return aggregateSnapshots(snapshots, options);
+async function summary(env, week = null) {
+  const prefix = week === null ? "device:" : `history:${week}:`;
+  const snapshots = await loadSnapshots(env.QUOTA_KV, prefix);
+  if (week !== null && !snapshots.some(validSnapshot)) throw new RequestError(404, "week not found");
+  const data = aggregateSnapshots(snapshots, aggregationOptions(env, await loadMembersConfig(env)));
+  if (week !== null) data.history_week = week;
+  return data;
 }
 
 async function history(url, env) {
   const week = url.searchParams.get("week");
   if (week !== null) {
     if (!validWeek(week)) throw new RequestError(400, "week must be a valid YYYY-MM-DD date");
-    return json(await summary(env, `history:${week}:`));
+    return json(await summary(env, week));
   }
   const keys = await listKeys(env.QUOTA_KV, "history:");
   const weeks = new Set();
   for (const key of keys) {
-    const [, date, id] = key.split(":");
-    if (id && validWeek(date)) weeks.add(date);
+    const [, date, id, extra] = key.split(":");
+    if (id && extra === undefined && validWeek(date)) weeks.add(date);
   }
   return json({ weeks: [...weeks].sort().reverse() });
+}
+
+async function adminBody(request) {
+  try {
+    return JSON.parse(await readBody(request, MAX_CONFIG_BYTES, "request body exceeds 256 KiB"));
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
+    throw new RequestError(400, "invalid JSON body");
+  }
+}
+
+async function membersConfig(request, env) {
+  const kv = env.QUOTA_KV;
+  if (request.method !== "GET") {
+    const payload = await adminBody(request);
+    let config;
+    try {
+      config = normalizeConfig(payload, envNumber(env.MEMBER_LIMIT_PERCENT, 25), true);
+    } catch (error) {
+      throw new RequestError(400, error.message);
+    }
+    const snapshots = await loadSnapshots(kv, "device:");
+    const fresh = aggregateSnapshots(snapshots, aggregationOptions(env, config));
+    await kv.put("config:members", JSON.stringify(config));
+    return json({ ok: true, config, summary: fresh });
+  }
+  const [snapshots, config] = await Promise.all([loadSnapshots(kv, "device:"), loadMembersConfig(env)]);
+  const raw = new Map(latestPerDevice(snapshots).map(({ device }) => [device.id, device.display_name]));
+  const ungrouped = Object.fromEntries(Object.entries(config.members).map(([id, { group_as, ...rule }]) => [id, rule]));
+  const options = { ...aggregationOptions(env, config), members: ungrouped };
+  const data = aggregateSnapshots(snapshots, options);
+  const devices = data.devices.map(row => {
+    const name = raw.get(row.id);
+    const rule = config.members[row.id] ?? {};
+    return {
+      id: row.id, raw_display_name: typeof name === "string" && name ? name : row.id,
+      display_name: row.member_name, os: row.os, arch: row.arch, last_seen_iso: row.last_seen_iso,
+      quota_points_used: row.quota_points_used, member_limit_percent: row.member_limit_percent,
+      limit_status: row.limit_status, configured_display_name: rule.display_name ?? "",
+      configured_limit_percent: rule.limit_percent ?? null, configured_group_as: rule.group_as ?? "",
+    };
+  });
+  return json({ editable: true, config, devices });
+}
+
+async function deleteDevice(request, url, env) {
+  let id;
+  let payload = {};
+  if (request.method === "POST") {
+    payload = object(await adminBody(request));
+    id = payload.device_id;
+  } else {
+    try {
+      id = decodeURIComponent(url.pathname.slice(DEVICE_ROUTE.length));
+    } catch {
+      throw new RequestError(400, "invalid device_id");
+    }
+  }
+  if (typeof id !== "string" || !DEVICE_ID.test(id)) throw new RequestError(400, "invalid device_id");
+  const flag = name => url.searchParams.get(name) === "1" || payload[name] === true;
+  const kv = env.QUOTA_KV;
+  const [snapshots, config] = await Promise.all([loadSnapshots(kv, "device:"), loadMembersConfig(env)]);
+  const remaining = snapshots.filter(snapshot => snapshot?.device?.id !== id);
+  // A retry after removing the live device must not target a different, older active window.
+  if (flag("include_current_history") && remaining.length < snapshots.length) {
+    const { window } = activeWindow(latestPerDevice(snapshots), Date.now() / 1000);
+    const resetDate = typeof window.resets_at_iso === "string" ? window.resets_at_iso.slice(0, 10) : null;
+    const date = validWeek(resetDate) ? resetDate : iso(window.resets_at ?? window.end_epoch)?.slice(0, 10);
+    if (validWeek(date)) await kv.delete(`history:${date}:${id}`);
+  }
+  if (flag("prune_config") && Object.hasOwn(config.members, id)) {
+    delete config.members[id];
+    await kv.put("config:members", JSON.stringify(config));
+  }
+  await kv.delete("device:" + id);
+  // KV reads can still see the deleted key. Use the already loaded state for this response.
+  return json({ ok: true, deleted: id, summary: aggregateSnapshots(remaining, aggregationOptions(env, config)) });
 }
 
 async function handleRequest(request, env) {
@@ -2668,6 +3129,9 @@ async function handleRequest(request, env) {
   const method = request.method;
   const token = typeof env.API_TOKEN === "string" ? env.API_TOKEN : "";
   const kv = env.QUOTA_KV;
+  if (method === "OPTIONS" && path.startsWith("/api/")) {
+    return new Response(null, { status: 204, headers: responseHeaders(CORS_HEADERS) });
+  }
   if (method === "GET" && path === "/api/health") {
     return json({ status: "ok", runtime: "cloudflare-worker", auth_enabled: Boolean(token), kv_bound: Boolean(kv) });
   }
@@ -2677,17 +3141,20 @@ async function handleRequest(request, env) {
     const cookie = authCookie(url, "", 0);
     return formPost(request) ? redirectHome(cookie) : json({ ok: true }, 200, { "Set-Cookie": cookie });
   }
-  if (DATA_ROUTE_METHODS.get(path) !== method) return json({ error: "not found" }, 404);
-  if (!kv) return json({ error: "QUOTA_KV is not bound", hint: "Bind a Workers KV namespace as QUOTA_KV." }, 503);
+  const deviceDelete = method === "DELETE" && path.startsWith(DEVICE_ROUTE);
+  if (!deviceDelete && !DATA_ROUTE_METHODS.get(path)?.includes(method)) return json({ error: "not found" }, 404);
   if (token) {
     const candidates = [bearerToken(request)];
-    if (method === "GET") candidates.push(url.searchParams.get("token"), cookieToken(request));
+    if (path !== "/api/snapshot") candidates.push(url.searchParams.get("token"), cookieToken(request));
     const matches = await Promise.all(candidates.map(candidate => matchesToken(candidate, token)));
     if (!matches.some(Boolean)) return unauthorized();
   }
+  if (!kv) return json({ error: "QUOTA_KV is not bound", hint: "Bind a Workers KV namespace as QUOTA_KV." }, 503);
   if (path === "/api/snapshot") return saveSnapshot(request, kv);
   if (path === "/api/history") return history(url, env);
-  const data = await summary(env, "device:");
+  if (path === "/api/members-config") return membersConfig(request, env);
+  if (deviceDelete || path === "/api/devices/delete") return deleteDevice(request, url, env);
+  const data = await summary(env);
   return json(path === "/api/devices" ? { devices: data.devices, generated_at: data.generated_at } : data);
 }
 

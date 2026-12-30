@@ -15,6 +15,7 @@ from types import ModuleType
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from codex_quota.aggregator import (
@@ -312,24 +313,39 @@ class ServerTests(unittest.TestCase):
         config = self.directory / "members.json"
         config.write_text(json.dumps({"members": {"mac-mini": {"display_name": "林工", "limit_percent": 12}}}),
                           encoding="utf-8")
-        server = create_server("127.0.0.1", 0, self.directory, token="local-test", usd_per_percent=2.0,
-                               member_limit_percent=28, members_config_path=config)
-        self.port = server.server_port
         patcher = patch("codex_quota.server._SnapshotHandler.log_message")
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.port = self._start_server()
+
+    def _start_server(self, **options):
+        server = create_server("127.0.0.1", 0, self.directory, token="local-test", usd_per_percent=2.0,
+                               member_limit_percent=28, **options)
         self.addCleanup(server.server_close)
         thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
         thread.start()
         self.addCleanup(thread.join, 2)
         self.addCleanup(server.shutdown)
+        return server.server_port
 
-    def _request(self, path, payload=None, token=None):
-        headers = {"Authorization": f"Bearer {token}"} if token is not None else {}
-        data = json.dumps(payload).encode() if payload is not None else None
-        request = Request(f"http://127.0.0.1:{self.port}{path}", headers=headers, data=data)
+    def _request(self, path, payload=None, token=None, *, method=None, headers=None, raw=None, port=None):
+        headers = dict(headers or {})
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        data = raw if raw is not None else json.dumps(payload).encode() if payload is not None else None
+        if data is not None:
+            headers.setdefault("Content-Type", "application/json")
+        request = Request(f"http://127.0.0.1:{port or self.port}{path}", headers=headers, data=data, method=method)
         with urlopen(request, timeout=3) as response:
             return response.status, json.load(response), response.headers
+
+    def _assert_error(self, status, path, *args, **kwargs):
+        with self.assertRaises(HTTPError) as raised:
+            self._request(path, *args, **kwargs)
+        with raised.exception as error:
+            self.assertEqual(error.code, status)
+            self.assertIn("error", json.load(error))
+            self.assertIn("DELETE", error.headers["Access-Control-Allow-Methods"])
 
     def test_snapshot_auth_validation_and_summary(self):
         status, body, _ = self._request("/api/health")
@@ -351,7 +367,8 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(body, {"ok": True, "device_id": "mac-mini", "saved": "device_mac-mini.json"})
         self.assertEqual([item.name for item in self.directory.glob("device_*.json")], ["device_mac-mini.json"])
 
-        status, summary, headers = self._request("/api/summary")
+        self._assert_error(401, "/api/summary")
+        status, summary, headers = self._request("/api/summary", token="local-test")
         self.assertEqual(status, 200)
         self.assertEqual(headers["Access-Control-Allow-Origin"], "*")
         self.assertEqual(summary["calibration"]["status"], "manual")
@@ -360,7 +377,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(summary["account"]["member_limit_percent"], 28)
         self.assertEqual(summary["devices"][0]["member_name"], "林工")
         self.assertEqual(summary["devices"][0]["member_limit_percent"], 12)
-        status, devices, _ = self._request("/api/devices")
+        status, devices, _ = self._request("/api/devices?token=local-test")
         self.assertEqual(status, 200)
         self.assertEqual(devices["devices"], summary["devices"])
         self.assertIn("generated_at", devices)
@@ -405,6 +422,182 @@ class ServerTests(unittest.TestCase):
             self.assertNotIn("hourly_buckets", archived)
             self.assertNotIn("rate_limit_samples", archived)
         self.assertEqual(load_snapshots_from_dir(self.directory), [fallback, current])
+
+    def test_history_api_lists_weeks_and_applies_live_config(self):
+        older = _snapshot("mac-mini", 16, reset=_RESET - 7 * _DAY, generated=_NOW - 7 * _DAY)
+        current = _snapshot("mac-mini", 4)
+        current_peer = _snapshot("win-pc", 8)
+        for snapshot in (older, current, current_peer):
+            self._request("/api/snapshot", snapshot, token="local-test")
+        root = self.directory / "history"
+        (root / "2027-09-01").mkdir()
+        (root / "2027-09-01" / "members.json").touch()
+        (root / "2027-09-08").mkdir()
+        (root / "2027-09-08" / "device_dir.json").mkdir()
+        (root / "2027-02-30").mkdir()
+        (root / "2027-02-30" / "device_invalid.json").touch()
+        week, old_week = _iso(_RESET)[:10], _iso(_RESET - 7 * _DAY)[:10]
+
+        self._assert_error(401, "/api/history")
+        status, body, _ = self._request("/api/history", headers={"Cookie": "cqm_token=local%2Dtest"})
+        self.assertEqual((status, body), (200, {"weeks": [week, old_week]}))
+        self._request("/api/members-config", {"default_limit_percent": 30, "members": {
+            "mac-mini": {"display_name": "旧周别名", "limit_percent": 11},
+        }}, token="local-test", method="PUT")
+        status, summary, _ = self._request("/api/history?" + urlencode({"week": old_week, "token": "local-test"}))
+        self.assertEqual(status, 200)
+        self.assertEqual(summary["history_week"], old_week)
+        self.assertEqual(summary["account"]["member_limit_percent"], 30)
+        self.assertEqual(summary["account"]["total_monitored_cost_usd"], 16)
+        self.assertEqual(summary["devices"][0]["member_name"], "旧周别名")
+        self.assertEqual(summary["devices"][0]["member_limit_percent"], 11)
+        for invalid in ("../", "2027-02-30", "20270101", "0000-01-01", ""):
+            self._assert_error(400, "/api/history?" + urlencode({"week": invalid}), token="local-test")
+        for absent in ("2027-09-01", "2027-09-15"):
+            with self.subTest(week=absent):
+                self._assert_error(404, f"/api/history?week={absent}", token="local-test")
+
+    def test_members_config_edits_and_lists_ungrouped_devices(self):
+        route = "/api/members-config"
+        for snapshot in (
+            _snapshot("mac-mini", 26, name="原始 Mac", os="Darwin"),
+            _snapshot("win-pc", 20, os="Windows"),
+            _snapshot("win-spare", 12, os="Windows"),
+            _snapshot("ungrouped", 2),
+        ):
+            self._request("/api/snapshot", snapshot, token="local-test")
+        config_path = self.directory / "members.json"
+        old = config_path.read_bytes()
+        self._assert_error(401, route)
+        self._assert_error(401, route, {"members": {}}, method="PUT")
+        status, before, _ = self._request(route, token="local-test")
+        self.assertEqual(status, 200)
+        self.assertTrue(before["editable"])
+        self.assertEqual(before["config"], {"default_limit_percent": 28, "members": {
+            "mac-mini": {"display_name": "林工", "limit_percent": 12},
+        }})
+        self.assertEqual(len(before["devices"]), 4)
+        for invalid in (
+            [], {}, {"members": []}, {"default_limit_percent": None, "members": {}},
+            {"default_limit_percent": 0.5, "members": {}}, {"default_limit_percent": 101, "members": {}},
+            {"members": {"mac-mini": None}}, {"members": {"mac-mini": {"limit_percent": True}}},
+            {"members": {"mac-mini": {"limit_percent": 0.5}}}, {"members": {"mac-mini": {"limit_percent": 101}}},
+            {"members": {"mac-mini": {"display_name": 1}}}, {"members": {"mac-mini": {"group_as": None}}},
+        ):
+            self._assert_error(400, route, invalid, token="local-test", method="PUT")
+        self._assert_error(400, route, token="local-test", method="PUT", raw=b"{")
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        self.addCleanup(connection.close)
+        connection.putrequest("PUT", route)
+        connection.putheader("Authorization", "Bearer local-test")
+        connection.putheader("Content-Length", str(256 * 1024 + 1))
+        connection.endheaders()
+        with connection.getresponse() as response:
+            self.assertEqual(response.status, 413)
+            self.assertIn("256 KiB", json.load(response)["error"])
+        self.assertEqual(config_path.read_bytes(), old)
+        payload = {"default_limit_percent": 30, "members": {
+            "mac-mini": {"display_name": " 新名字 ", "limit_percent": 12},
+            "win-pc": {"group_as": "设计组", "limit_percent": 17},
+            "win-spare": {"group_as": "设计组", "limit_percent": 15},
+            "ungrouped": {"display_name": " ", "limit_percent": None, "group_as": ""},
+        }}
+        status, saved, _ = self._request(route, payload, method="PUT", headers={"Cookie": "cqm_token=local-test"})
+        self.assertEqual(status, 200)
+        self.assertTrue(saved["ok"])
+        self.assertEqual(saved["config"], json.loads(config_path.read_text(encoding="utf-8")))
+        self.assertEqual(saved["config"]["members"]["mac-mini"]["display_name"], "新名字")
+        self.assertNotIn("ungrouped", saved["config"]["members"])
+        group = next(device for device in saved["summary"]["devices"] if device["member_name"] == "设计组")
+        self.assertEqual((group["quota_points_used"], group["member_limit_percent"]), (16, 15))
+        _, live, _ = self._request("/api/summary?token=local-test")
+        self.assertEqual(live["devices"], saved["summary"]["devices"])
+        _, manage, _ = self._request(route, token="local-test")
+        self.assertEqual(len(manage["devices"]), 4)
+        mac = next(device for device in manage["devices"] if device["id"] == "mac-mini")
+        self.assertEqual(mac, {
+            "id": "mac-mini", "raw_display_name": "原始 Mac", "display_name": "新名字",
+            "os": "Darwin", "arch": "x86_64", "last_seen_iso": _iso(_NOW),
+            "quota_points_used": 13, "member_limit_percent": 12, "limit_status": "exceeded",
+            "configured_display_name": "新名字", "configured_limit_percent": 12, "configured_group_as": "",
+        })
+        spare = next(device for device in manage["devices"] if device["id"] == "win-spare")
+        self.assertEqual((spare["quota_points_used"], spare["configured_group_as"]), (6, "设计组"))
+        self.assertEqual(manage["devices"][-1]["configured_limit_percent"], None)
+
+    def test_explicit_config_target_overrides_data_directory_default(self):
+        route = "/api/members-config"
+        target = self.directory / "settings" / "explicit.json"
+        port = self._start_server(members_config_path=target)
+        _, initial, _ = self._request(route, token="local-test", port=port)
+        self.assertEqual(initial["config"], {"default_limit_percent": 28, "members": {}})
+        status, saved, _ = self._request(route, {"members": {}}, token="local-test", method="POST", port=port)
+        self.assertEqual(status, 200)
+        self.assertEqual(saved["config"], json.loads(target.read_text(encoding="utf-8")))
+        self.assertIn("mac-mini", json.loads((self.directory / "members.json").read_text(encoding="utf-8"))["members"])
+
+    def test_device_delete_routes_leave_older_archive_and_prune_only_on_request(self):
+        for snapshot in (
+            _snapshot("mac-mini", 19, reset=_RESET - 7 * _DAY, generated=_NOW - 7 * _DAY),
+            _snapshot("mac-mini", 4),
+            _snapshot("win-pc", 3),
+        ):
+            self._request("/api/snapshot", snapshot, token="local-test")
+        route = "/api/devices"
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        self.addCleanup(connection.close)
+        connection.request("OPTIONS", route + "/delete")
+        with connection.getresponse() as preflight:
+            self.assertEqual(preflight.status, 204)
+            self.assertEqual(preflight.headers["Access-Control-Allow-Methods"], "GET, POST, PUT, DELETE, OPTIONS")
+            self.assertEqual(preflight.headers["Access-Control-Allow-Headers"], "Authorization, Content-Type")
+        self._assert_error(401, route + "/mac-mini", method="DELETE")
+        self._assert_error(401, route + "/delete", {"device_id": "mac-mini"})
+        for raw, encoded in (("../device", "..%2Fdevice"), ("_bad", "_bad"), ("BAD", "BAD"), ("a\n", "a%0A"),
+                             ("a" * 129, "a" * 129)):
+            self._assert_error(400, route + "/" + encoded, token="local-test", method="DELETE")
+            self._assert_error(400, route + "/delete", {"device_id": raw}, token="local-test")
+        status, deleted, _ = self._request(
+            route + "/%6Dac-mini?include_current_history=1&prune_config=1&token=local-test", method="DELETE",
+        )
+        self.assertEqual((status, deleted["deleted"]), (200, "mac-mini"))
+        self.assertEqual([row["id"] for row in deleted["summary"]["devices"]], ["win-pc"])
+        self.assertFalse((self.directory / "device_mac-mini.json").exists())
+        root = self.directory / "history"
+        current_week, old_week = _iso(_RESET)[:10], _iso(_RESET - 7 * _DAY)[:10]
+        self.assertFalse((root / current_week / "device_mac-mini.json").exists())
+        self.assertTrue((root / old_week / "device_mac-mini.json").exists())
+        _, manage, _ = self._request("/api/members-config", token="local-test")
+        self.assertFalse(manage["config"]["members"])
+        status, result, _ = self._request(
+            route + "/delete", {"device_id": "win-pc", "prune_config": True}, headers={"Cookie": "cqm_token=local-test"},
+        )
+        self.assertEqual((status, result["deleted"], result["summary"]["devices"]), (200, "win-pc", []))
+        self.assertTrue((root / current_week / "device_win-pc.json").exists())
+        _, live, _ = self._request("/api/summary", token="local-test")
+        self.assertFalse(live["devices"])
+        stale = _snapshot("old-peer", 5, reset=_RESET - 7 * _DAY, generated=_NOW - 7 * _DAY)
+        self._request("/api/snapshot", stale, token="local-test")
+        status, _, _ = self._request(route + "/mac-mini?include_current_history=1", token="local-test", method="DELETE")
+        self.assertEqual(status, 200)
+        self.assertTrue((root / old_week / "device_mac-mini.json").exists())
+
+    def test_local_login_keeps_embedded_summary_private(self):
+        self._request("/api/snapshot", _snapshot("mac-mini", 16, name="原始 Mac"), token="local-test")
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/")
+        with connection.getresponse() as gate:
+            html = gate.read().decode()
+            self.assertIn('action="/api/login"', html)
+            self.assertNotIn("原始 Mac", html)
+        connection.request("POST", "/api/login", "token=local-test", {"Content-Type": "application/x-www-form-urlencoded"})
+        with connection.getresponse() as login:
+            self.assertEqual(login.status, 302)
+            self.assertEqual(login.headers["Location"], "/")
+            cookie = login.headers["Set-Cookie"].split(";", 1)[0]
+        _, summary, _ = self._request("/api/summary", headers={"Cookie": cookie})
+        self.assertEqual(summary["devices"][0]["id"], "mac-mini")
 
 
 class CliTests(unittest.TestCase):

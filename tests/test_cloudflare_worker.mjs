@@ -45,6 +45,10 @@ class MemoryKV {
     this.getCalls.push(key);
     return this.values.get(key) ?? null;
   }
+
+  async delete(key) {
+    this.values.delete(key);
+  }
 }
 
 function request(env, path, init) {
@@ -233,7 +237,7 @@ test("dashboard login, cookie-authenticated refresh, all read credentials, and l
   assert.equal(dashboard.headers.get("Cache-Control"), "no-store");
   const dashboardHtml = await dashboard.text();
   assert.match(dashboardHtml, /"api_url":"\/api\/summary","auto_refresh":true/);
-  assert.match(dashboardHtml, /refresh\(\)/);
+  assert.match(dashboardHtml, /id="refresh"/);
   assert.match(dashboardHtml, /退出登录/);
   for (const path of ["/api/summary", "/api/devices", "/api/history"]) {
     for (const [query, headers] of [["", { Cookie }], ["?" + new URLSearchParams({ token: TOKEN }), {}], ["", AUTH]]) {
@@ -329,7 +333,6 @@ test("member rules, mixed-window grouping, manual calibration, and historical lo
     "travel-mac": { group_as: "陈工", limit_percent: 20 },
   };
   env.MEMBERS_CONFIG_JSON = JSON.stringify({ default_limit_percent: 30, members });
-  await kv.put("config:members", JSON.stringify({ default_limit_percent: 28, members: { "shop-win": { display_name: "车间" } } }));
   await uploadAll(env, [...base, past]);
   const response = await request(env, "/api/summary");
   assert.equal(response.status, 200);
@@ -351,18 +354,177 @@ test("member rules, mixed-window grouping, manual calibration, and historical lo
   assert.deepEqual(await (await request(env, "/api/history")).json(), { weeks: [WEEK, "2026-07-06"] });
   const archive = await request(env, "/api/history?week=" + WEEK);
   assert.equal(archive.status, 200);
-  assert.equal((await archive.json()).devices.find(row => row.member_name === "陈工").device_id, "render-win");
+  const archived = await archive.json();
+  assert.equal(archived.history_week, WEEK);
+  assert.equal(archived.devices.find(row => row.member_name === "陈工").device_id, "render-win");
   const pastData = await (await request(env, "/api/history?week=2026-07-06")).json();
   assert.deepEqual(pastData.devices.map(row => row.device_id), ["desk-retired"]);
   assert.equal((await request(env, "/api/history?week=2026-07-20")).status, 404);
   assert.equal((await request(env, "/api/history?week=2026-02-30")).status, 400);
   assert.equal((await request(env, "/api/history?week=")).status, 400);
-  delete env.MEMBERS_CONFIG_JSON;
+  await kv.put("config:members", JSON.stringify({ default_limit_percent: 28, members: { "shop-win": { display_name: "车间" } } }));
   const fromKv = await (await request(env, "/api/devices")).json();
   assert.equal(fromKv.devices[0].member_limit_percent, 28);
   assert.equal(fromKv.devices.find(row => row.device_id === "shop-win").member_name, "车间");
   env.MEMBERS_CONFIG_JSON = "{";
+  assert.equal((await request(env, "/api/summary")).status, 200);
+  await kv.delete("config:members");
   assert.equal((await request(env, "/api/summary")).status, 503);
+});
+
+test("history paginates across empty pages and applies current authenticated member rules", async t => {
+  t.mock.method(Date, "now", () => NOW * 1000);
+  const kv = new MemoryKV({ pageSize: 1, emptyPage: true });
+  const env = { QUOTA_KV: kv, API_TOKEN: TOKEN };
+  const snapshots = fixture();
+  const old = structuredClone(snapshots[0]);
+  old.window.resets_at_iso = "2026-07-06T12:00:00Z";
+  old.window.resets_at -= 7 * DAY;
+  old.window.end_epoch = old.window.resets_at;
+  old.window.start_epoch -= 7 * DAY;
+  await uploadAll(env, [old]);
+  await uploadAll(env, snapshots);
+  for (const key of ["history:2026-02-30:bad", "history:2026-06-22:", "history:2026-06-29:bad:extra"]) {
+    await kv.put(key, "{}");
+  }
+  assert.equal((await request(env, "/api/history")).status, 401);
+  const cookie = { Cookie: "cqm_token=" + encodeURIComponent(TOKEN) };
+  const response = await request(env, "/api/history", { headers: cookie });
+  assert.deepEqual(await response.json(), { weeks: [WEEK, "2026-07-06"] });
+  assert.ok(kv.listCalls.some(call => call.prefix === "history:" && call.cursor === "gap:1"));
+  await kv.put("config:members", JSON.stringify({ default_limit_percent: 31, members: {
+    "desk-win": { display_name: "北区", limit_percent: 12 },
+  } }));
+  const history = await request(env, "/api/history?" + new URLSearchParams({ week: "2026-07-06", token: TOKEN }));
+  const archived = await history.json();
+  assert.equal(archived.history_week, "2026-07-06");
+  assert.equal(archived.account.member_limit_percent, 31);
+  assert.equal(archived.devices[0].member_name, "北区");
+  assert.equal(archived.devices[0].member_limit_percent, 12);
+  for (const date of ["2026-02-30", "../device", "20260706", "0000-01-01", ""]) {
+    assert.equal((await request(env, "/api/history?" + new URLSearchParams({ week: date }), { headers: AUTH })).status, 400);
+  }
+  assert.equal((await request(env, "/api/history?week=2026-07-20", { headers: AUTH })).status, 404);
+});
+
+function adminJson(env, method, path, body, headers = AUTH) {
+  return request(env, path, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json", ...headers } });
+}
+
+test("member config uses KV first, keeps every raw device, and recomputes with saved rules", async t => {
+  t.mock.method(Date, "now", () => NOW * 1000);
+  const kv = new MemoryKV();
+  const env = {
+    QUOTA_KV: kv, API_TOKEN: TOKEN, MEMBER_LIMIT_PERCENT: "29", USD_PER_PERCENT: "1",
+    MEMBERS_CONFIG_JSON: JSON.stringify({ default_limit_percent: 25, members: { "desk-win": { display_name: "环境配置" } } }),
+  };
+  await uploadAll(env, fixture());
+  const route = "/api/members-config";
+  assert.equal((await request(env, route)).status, 401);
+  assert.equal((await adminJson(env, "PUT", route, { members: {} }, {})).status, 401);
+  const initial = await (await request(env, route, { headers: AUTH })).json();
+  assert.equal(initial.editable, true);
+  assert.equal(initial.config.members["desk-win"].display_name, "环境配置");
+  assert.equal(initial.devices.length, 4);
+  const payload = {
+    default_limit_percent: 30, members: {
+      "desk-win": { display_name: " 林工 ", limit_percent: 13 },
+      "render-win": { group_as: "设计组", limit_percent: 17 },
+      "travel-mac": { group_as: "设计组", limit_percent: 19 },
+      "shop-win": { display_name: " ", limit_percent: null, group_as: "" },
+    },
+  };
+  for (const invalid of [
+    null, {}, { members: [] }, { default_limit_percent: null, members: {} },
+    { default_limit_percent: 0.5, members: {} }, { default_limit_percent: 101, members: {} },
+    { members: { "desk-win": null } }, { members: { "desk-win": { limit_percent: true } } },
+    { members: { "desk-win": { limit_percent: 0.5 } } }, { members: { "desk-win": { limit_percent: 101 } } },
+    { members: { "desk-win": { display_name: 1 } } }, { members: { "desk-win": { group_as: null } } },
+  ]) {
+    assert.equal((await adminJson(env, "PUT", route, invalid)).status, 400);
+  }
+  assert.equal((await request(env, route, { method: "PUT", body: "{", headers: AUTH })).status, 400);
+  assert.equal((await request(env, route, { method: "PUT", body: "x".repeat(256 * 1024 + 1), headers: AUTH })).status, 413);
+  assert.ok(!kv.values.has("config:members"));
+  const Cookie = "cqm_token=" + encodeURIComponent(TOKEN);
+  const savedResponse = await adminJson(env, "PUT", route, payload, { Cookie });
+  assert.equal(savedResponse.status, 200);
+  const saved = await savedResponse.json();
+  assert.deepEqual(saved.config, JSON.parse(kv.values.get("config:members")));
+  assert.deepEqual(saved.config.members["desk-win"], { display_name: "林工", limit_percent: 13 });
+  assert.ok(!Object.hasOwn(saved.config.members, "shop-win"));
+  const grouped = saved.summary.devices.find(row => row.member_name === "设计组");
+  assert.equal(grouped.member_limit_percent, 17);
+  assert.equal(grouped.quota_points_used, 27);
+  const resolved = await (await request(env, "/api/summary", { headers: AUTH })).json();
+  assert.deepEqual(resolved, saved.summary);
+  const manage = await (await request(env, route + "?" + new URLSearchParams({ token: TOKEN }))).json();
+  assert.deepEqual(manage.config, saved.config);
+  assert.equal(manage.devices.length, 4);
+  assert.deepEqual(manage.devices.find(row => row.id === "desk-win"), {
+    id: "desk-win", raw_display_name: "desk-win", display_name: "林工", os: "Windows", arch: "AMD64",
+    last_seen_iso: fixture()[0].generated_at, quota_points_used: 29, member_limit_percent: 13, limit_status: "exceeded",
+    configured_display_name: "林工", configured_limit_percent: 13, configured_group_as: "",
+  });
+  assert.equal(manage.devices.find(row => row.id === "travel-mac").configured_group_as, "设计组");
+  assert.equal(manage.devices.find(row => row.id === "travel-mac").quota_points_used, 6);
+  assert.equal(manage.devices.find(row => row.id === "shop-win").configured_limit_percent, null);
+  const replaced = await adminJson(env, "POST", route, { members: {} });
+  assert.equal(replaced.status, 200);
+  assert.deepEqual((await replaced.json()).config, { default_limit_percent: 29, members: {} });
+});
+
+test("both device deletion routes authenticate and prune only the requested live data and active archive", async t => {
+  t.mock.method(Date, "now", () => NOW * 1000);
+  const kv = new MemoryKV();
+  const env = { QUOTA_KV: kv, API_TOKEN: TOKEN, MEMBERS_CONFIG_JSON: JSON.stringify({ members: {
+    "desk-win": { display_name: "保留归档" }, "travel-mac": { display_name: "旅行设备" },
+  } }) };
+  const base = fixture();
+  const previous = structuredClone(base[0]);
+  previous.window.resets_at_iso = "2026-07-06T00:00:00Z";
+  previous.window.resets_at -= 7 * DAY;
+  await uploadAll(env, [previous]);
+  await uploadAll(env, base);
+  const preflight = await request(env, "/api/devices/delete", { method: "OPTIONS" });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Methods"), "GET, POST, PUT, DELETE, OPTIONS");
+  assert.equal(preflight.headers.get("Access-Control-Allow-Headers"), "Authorization, Content-Type");
+  for (const [method, path] of [["DELETE", "/api/devices/desk-win"], ["POST", "/api/devices/delete"]]) {
+    assert.equal((await request(env, path, { method })).status, 401);
+  }
+  for (const id of ["../device", "_bad", "BAD", "a\n", "a".repeat(129)]) {
+    assert.equal((await request(env, "/api/devices/" + encodeURIComponent(id), { method: "DELETE", headers: AUTH })).status, 400);
+    assert.equal((await adminJson(env, "POST", "/api/devices/delete", { device_id: id })).status, 400);
+  }
+  const query = new URLSearchParams({ include_current_history: "1", prune_config: "1", token: TOKEN });
+  const deleted = await request(env, "/api/devices/%64esk-win?" + query, { method: "DELETE" });
+  assert.equal(deleted.status, 200);
+  const result = await deleted.json();
+  assert.equal(result.deleted, "desk-win");
+  assert.ok(!result.summary.devices.some(item => item.id === "desk-win"));
+  assert.ok(!kv.values.has("device:desk-win"));
+  assert.ok(!kv.values.has("history:" + WEEK + ":desk-win"));
+  assert.ok(kv.values.has("history:2026-07-06:desk-win"));
+  assert.equal(JSON.parse(kv.values.get("config:members")).members["desk-win"], undefined);
+  const Cookie = "cqm_token=" + encodeURIComponent(TOKEN);
+  const postDelete = await adminJson(env, "POST", "/api/devices/delete", {
+    device_id: "travel-mac", prune_config: true, include_current_history: true,
+  }, { Cookie });
+  assert.equal(postDelete.status, 200);
+  assert.ok(!(await postDelete.json()).summary.devices.some(item => item.id === "travel-mac"));
+  assert.ok(!kv.values.has("history:" + WEEK + ":travel-mac"));
+  assert.ok(kv.values.has("history:" + WEEK + ":shop-win"));
+  assert.deepEqual(JSON.parse(kv.values.get("config:members")).members, {});
+  const oldPeer = structuredClone(previous);
+  oldPeer.device.id = "old-peer";
+  await uploadAll(env, [oldPeer]);
+  for (const id of ["render-win", "shop-win"]) {
+    await request(env, "/api/devices/" + id, { method: "DELETE", headers: AUTH });
+  }
+  const retry = await request(env, "/api/devices/desk-win?" + query, { method: "DELETE" });
+  assert.equal(retry.status, 200);
+  assert.ok(kv.values.has("history:2026-07-06:desk-win"));
 });
 
 test("complete summary matches Python on the same multi-device fixture and options", async t => {

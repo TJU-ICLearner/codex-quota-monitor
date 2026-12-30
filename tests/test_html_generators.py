@@ -345,10 +345,45 @@ console.log(JSON.stringify({
         })
 
     def test_secondary_details_start_closed(self):
-        page = Page(render_dashboard_html())
+        document = render_dashboard_html()
+        page = Page(document)
         details = [attrs for tag, attrs in page.tags if tag == "details"]
-        self.assertEqual([attrs["id"] for attrs in details], ["model-details", "timeline-details"])
+        self.assertEqual([attrs["id"] for attrs in details], ["model-details", "calibration-details"])
         self.assertTrue(all("open" not in attrs for attrs in details))
+        trend = next(attrs for tag, attrs in page.tags if tag == "section" and attrs.get("id") == "timeline-details")
+        self.assertNotIn("hidden", trend)
+        self.assertLess(document.index('class="cqm-panel cqm-members"'), document.index('id="timeline-details"'))
+        self.assertLess(document.index('id="timeline-details"'), document.index('class="cqm-overview"'))
+        self.assertLess(document.index('id="timeline-details"'), document.index("<details"))
+        self.assertNotIn('if (!get("timeline-details").open) return;', page.scripts[-1])
+
+    def test_history_and_member_admin_require_a_live_api(self):
+        for api_url in (None, "/api/summary"):
+            with self.subTest(api_url=api_url):
+                page = self.assertStandalonePage(render_dashboard_html(api_url=api_url))
+                elements = {attrs["id"]: (tag, attrs) for tag, attrs in page.tags if "id" in attrs}
+                for name, tag in (("history-week-select", "select"), ("open-member-admin", "button"),
+                                  ("member-admin-modal", "dialog"), ("history-banner", "div")):
+                    self.assertEqual(elements[name][0], tag)
+                    self.assertIn("hidden", elements[name][1])
+                self.assertEqual(elements["history-week-select"][1]["aria-label"], "切换统计周期")
+                self.assertIn(("option", {"value": ""}), page.tags)
+                default = elements["member-admin-default-limit"][1]
+                self.assertEqual((default["min"], default["max"], default["step"]), ("1", "100", "1"))
+                self.assertEqual(page.payload["api_url"], api_url)
+                script = page.scripts[-1]
+                live = script[script.index("if (payload.api_url) {"):]
+                self.assertIn('historyWeek.hidden = false', live)
+                self.assertIn('get("open-member-admin").hidden = false', live)
+                self.assertIn('else loadHistory()', live)
+                self.assertIn('if (payload.auto_refresh) refresh("", true)', live)
+                for contract in (
+                    'credentials: "same-origin"', 'response.status === 401',
+                    'endpoint.searchParams.set("week", week)', 'method: "PUT"', 'method: "DELETE"',
+                    'include_current_history=1&prune_config=1', 'button.textContent = "确认删除？"',
+                    'historyWeek.value = shownWeek',
+                ):
+                    self.assertIn(contract, script)
 
     def test_intro_teaches_member_commands_and_has_red_line_simulator(self):
         document = render_intro_html()
@@ -364,6 +399,33 @@ console.log(JSON.stringify({
             [member["member_name"] for member in build_demo_summary()["devices"]],
         )
 
+    def test_guide_reference_opens_the_live_dashboard_trend_renderer_inline(self):
+        document = render_intro_html()
+        page = self.assertOfflineGuide(document)
+        self.assertFalse(any(tag == "iframe" or "srcdoc" in attrs for tag, attrs in page.tags))
+        self.assertLess(document.index('id="preview-dashboard"'), document.index('id="timeline-details"'))
+        self.assertLess(document.index('id="timeline-details"'), document.index('id="preview-members"'))
+        trend = next(attrs for tag, attrs in page.tags if tag == "details" and attrs.get("id") == "timeline-details")
+        self.assertIn("open", trend)
+        modes = {attrs["data-trend-mode"]: attrs.get("aria-pressed") for tag, attrs in page.tags
+                 if tag == "button" and "data-trend-mode" in attrs}
+        self.assertEqual(modes, {"cumulative": "true", "hourly": "false"})
+        for text in ("累计周额度曲线", "分时并发曲线", "25% 成员红线"):
+            self.assertIn(text, document)
+        script = page.scripts[-1]
+        for feature in ('svg("linearGradient"', 'data-trend-threshold', 'data-trend-crosshair',
+                        'addEventListener("pointermove"', 'renderTimeline(current)'):
+            self.assertIn(feature, script)
+        dashboard_script = Page(render_dashboard_html()).scripts[-1]
+        chart_start = dashboard_script.index("function monotonePath")
+        chart_end = dashboard_script.index("function renderTimeline", chart_start)
+        self.assertIn(dashboard_script[chart_start:chart_end], script)
+        self.assertIn("stop-opacity: .25", document)
+        trend_data = page.payload["previewTrend"]
+        self.assertEqual([row["quota_points_used"] for row in trend_data["devices"]], [27.4, 22.6, 16.4, 6.6])
+        self.assertEqual(trend_data["account"]["member_limit_percent"], 25)
+        self.assertEqual(trend_data["timeline"][-1]["secondary_used_percent"], 78)
+
     def test_guide_onboarding_sections_and_disclosure_controls(self):
         document = render_intro_html()
         page = self.assertOfflineGuide(document)
@@ -373,7 +435,7 @@ console.log(JSON.stringify({
         self.assertTrue({"#principles", "#redline", "#onboarding", "#reference", "#faq"} <= links)
         disclosures = [attrs for tag, attrs in page.tags if tag == "details"]
         self.assertEqual(sum(attrs.get("class") == "cqm-panel" for attrs in disclosures), 5)
-        self.assertTrue(all("open" not in attrs for attrs in disclosures))
+        self.assertTrue(all("open" not in attrs for attrs in disclosures if attrs.get("id") != "timeline-details"))
         self.assertIn(r"installers\setup-windows.bat", document)
         self.assertIn("winget install Python.Python.3.12", document)
         self.assertIn("setup-macos-linux.sh --uninstall", document)

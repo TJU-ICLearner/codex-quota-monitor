@@ -199,12 +199,28 @@ class HtmlGeneratorsTests(unittest.TestCase):
         for feature in (
             "function getMemberHeat(usedPct, limitPct)", "usedPct / Math.max(1, limitPct)",
             "Math.max(35, plan.limit * 1.4, maxUsed + 4)", "data-member-red-line",
-            "linear-gradient(90deg, #f97316 0%, #ef4444 50%, #b91c1c 100%)",
+            "linear-gradient(90deg, #f97316 0%, #dc2626 50%, #b91c1c 100%)",
             "function groupBroadcast()", "navigator.clipboard.writeText(text)", "fallback.select()",
         ):
             self.assertIn(feature, script)
         for color in ("🔴", "🟠", "🟡", "🟢", "⚪"):
             self.assertIn(color, script)
+
+    def test_dashboard_studio_layout_and_offline_controls(self):
+        document = render_dashboard_html()
+        page = self.assertStandalonePage(document)
+        self.assertLess(len(document.encode("utf-8")), 120_000)
+        self.assertIn('<div class="cqm-shell">', document)
+        css = "".join(page.styles)
+        self.assertRegex(css, r"\.cqm-shell\s*\{[^}]*max-width:\s*1120px;[^}]*margin-inline:\s*auto")
+        self.assertIn('.cqm-page[data-cqm-theme="dark"]', css)
+        self.assertIn('.cqm-page[data-cqm-theme="light"]', css)
+        self.assertIn("@media (prefers-color-scheme: dark)", css)
+        self.assertTrue({"theme-toggle", "decrease-limit", "increase-limit", "model-count", "timeline-count"} <= page.ids)
+        self.assertIn('id="single-member-hint" class="cqm-member-hint" hidden', document)
+        self.assertLess(document.index('id="copy-broadcast"'), document.index('class="cqm-kpis"'))
+        self.assertLess(document.index('<footer class="cqm-footer">'), document.index('id="import-json"'))
+        self.assertRegex(css, r"\.cqm-member-rail\s*\{[^}]*height:\s*14px;[^}]*border-radius:\s*999px")
 
     def test_secondary_details_start_closed(self):
         page = Page(render_dashboard_html())
@@ -266,6 +282,8 @@ class HtmlGeneratorsTests(unittest.TestCase):
                 self.assertTrue(path.is_file())
                 document = path.read_text(encoding="utf-8")
                 self.assertStandalonePage(document)
+                if filename == "dashboard.sample.html":
+                    self.assertLess(path.stat().st_size, 120_000)
                 self.assertEqual(document, expected)
 
 

@@ -27,7 +27,7 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Codex 成员周额度监控看板</title>
+<title>Codex 成员周额度监控</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -144,88 +144,226 @@ h3 { font-size: 15px; line-height: 1.4; }
 }
 
 
-.cqm-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-.cqm-identity { display: flex; gap: 13px; align-items: center; }
-.cqm-mark { display: grid; place-items: center; width: 43px; height: 43px; flex: 0 0 43px; border-radius: 11px; background: #0c695f; color: white; }
-.cqm-mark svg { width: 24px; height: 24px; }
-.cqm-header h1 { font-size: clamp(20px, 3vw, 32px); letter-spacing: -.035em; line-height: 1.2; overflow-wrap: anywhere; }
-.cqm-heading, .cqm-actions, .cqm-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.cqm-meta { margin-top: 6px; font-size: 12px; }
-.cqm-source-message { margin: -5px 0 12px; color: var(--cqm-muted); overflow-wrap: anywhere; }
-.cqm-alerts { display: grid; gap: 7px; margin-bottom: 13px; }
-.cqm-alerts:empty, .cqm-source-message:empty { display: none; }
-.cqm-alert {
-  --cqm-alert-tone: var(--cqm-series-b);
-  display: flex; align-items: baseline; gap: 9px; overflow-wrap: anywhere;
-  padding: 8px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--cqm-alert-tone) 45%, var(--cqm-line));
-  background: color-mix(in srgb, var(--cqm-alert-tone) 12%, var(--cqm-surface));
+/* Dashboard palette is scoped so the product introduction and Orca can keep their own themes. */
+.cqm-page {
+  color-scheme: light;
+  --cqm-canvas: light-dark(#f8fafc, #090d16);
+  --cqm-aura: light-dark(rgba(59, 130, 246, .09), rgba(99, 102, 241, .14));
+  --cqm-surface: light-dark(#fff, #111827);
+  --cqm-line: light-dark(rgba(15, 23, 42, .08), rgba(255, 255, 255, .09));
+  --cqm-ink: light-dark(#0f172a, #f1f5f9);
+  --cqm-muted: light-dark(#64748b, #a4b2c4);
+  --cqm-accent: #2563eb;
+  --cqm-accent-ink: light-dark(#1d4ed8, #a5b4fc);
+  --cqm-accent-bg: light-dark(#eef2ff, #21284c);
+  --cqm-series-a: #3b82f6;
+  --cqm-series-b: #8b5cf6;
+  --cqm-series-c: #06b6d4;
+  --cqm-series-d: #ec4899;
+  --cqm-residual: #f59e0b;
+  --cqm-unknown: light-dark(#7d8da3, #9aabc3);
+  --cqm-remaining: light-dark(rgba(15, 23, 42, .07), rgba(255, 255, 255, .09));
+  --cqm-solo: light-dark(#0f766e, #5eead4);
+  --cqm-positive: light-dark(#087755, #6ee7b7);
+  --cqm-neutral: light-dark(#f5f7fb, #182235);
+  --cqm-elevation: 0 1px 2px light-dark(rgba(15, 23, 42, .04), rgba(0, 0, 0, .22));
+  --cqm-depth: 0 10px 28px -16px light-dark(rgba(15, 23, 42, .08), rgba(0, 0, 0, .7));
+  background: radial-gradient(ellipse 90% 340px at 50% -110px, var(--cqm-aura), transparent 72%), var(--cqm-canvas);
+  color: var(--cqm-ink);
+  padding: clamp(16px, 3.1vw, 48px) clamp(14px, 3vw, 44px) 22px;
 }
-.cqm-alert.warning { --cqm-alert-tone: var(--cqm-residual); }
-.cqm-alert.critical { --cqm-alert-tone: #d24e55; }
-.cqm-alert strong { flex-shrink: 0; }
+@media (prefers-color-scheme: dark) {
+  .cqm-page:not([data-cqm-theme]) { color-scheme: dark; }
+}
+.cqm-page[data-cqm-theme="dark"] { color-scheme: dark; }
+.cqm-page[data-cqm-theme="light"] { color-scheme: light; }
+.cqm-shell { max-width: 1120px; margin-inline: auto; }
+.cqm-page .cqm-panel {
+  background: var(--cqm-surface); border: 1px solid var(--cqm-line);
+  border-radius: 16px; padding: 18px 20px; box-shadow: var(--cqm-elevation), var(--cqm-depth);
+}
+.cqm-header { display: flex; align-items: center; justify-content: space-between; gap: 13px 24px; flex-wrap: wrap; margin-bottom: 22px; }
+.cqm-identity { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.cqm-identity > div { min-width: 0; }
+.cqm-mark {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px;
+  border-radius: 13px; color: #fff; background: linear-gradient(145deg, #3b82f6, #4f46e5 85%);
+  box-shadow: 0 4px 10px -3px rgba(79, 70, 229, .55), inset 0 1px 1px rgba(255, 255, 255, .28);
+}
+.cqm-mark svg { width: 22px; height: 22px; }
+.cqm-header h1 { font-size: clamp(20px, 2.4vw, 26px); font-weight: 740; letter-spacing: -.025em; line-height: 1.18; overflow-wrap: anywhere; }
+.cqm-actions, .cqm-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.cqm-meta { margin-top: 4px; font-size: 11.5px; color: var(--cqm-muted); gap: 5px 7px; }
+.cqm-meta > span:not(:first-child)::before { content: "·"; margin-inline-end: 7px; opacity: .72; }
+.cqm-source { display: inline-flex; align-items: center; gap: 5px; }
+.cqm-source::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--cqm-unknown);
+}
+.cqm-source[data-live="true"]::before {
+  background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .15); animation: cqm-live 2s ease-out 3;
+}
+@keyframes cqm-live { 70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); } }
+.cqm-action, .cqm-stepper button {
+  min-height: 36px; padding: 6px 11px; border-radius: 999px; font-size: 12px;
+  transition: background .15s, box-shadow .15s, transform .15s, border-color .15s;
+}
+.cqm-action svg, .cqm-stepper svg { width: 15px; height: 15px; flex-shrink: 0; }
+.cqm-action-primary {
+  padding-inline: 13px; color: #fff; border-color: transparent;
+  background: light-dark(#0f172a, #4446cf);
+  box-shadow: 0 3px 8px -5px rgba(30, 41, 59, .8);
+}
+.cqm-action-primary:hover {
+  transform: translateY(-1px); border-color: transparent; background: light-dark(#24334c, #5054dc);
+  box-shadow: 0 6px 13px -6px rgba(37, 50, 112, .75);
+}
+.cqm-action-icon { width: 36px; padding: 0; }
+.cqm-action [data-cqm-icon="moon"] { display: block; }
+.cqm-action [data-cqm-icon="sun"] { display: none; }
+.cqm-page[data-theme-current="dark"] [data-cqm-icon="moon"] { display: none; }
+.cqm-page[data-theme-current="dark"] [data-cqm-icon="sun"] { display: block; }
+.cqm-source-message, .cqm-copy-status { margin: -8px 0 12px; color: var(--cqm-muted); font-size: 12px; overflow-wrap: anywhere; }
+.cqm-source-message:empty, .cqm-copy-status:empty { display: none; }
+.cqm-copy-fallback {
+  display: block; width: 100%; min-width: 0; min-height: 100px; margin-bottom: 12px; padding: 10px;
+  color: inherit; background: var(--cqm-surface); border: 1px solid var(--cqm-line); border-radius: 8px;
+}
 .cqm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
-.cqm-kpi { display: grid; align-content: start; gap: 8px; }
-.cqm-kpi:first-child { border-top: 3px solid var(--cqm-accent); padding-top: calc(clamp(13px, 1.8vw, 21px) - 2px); }
-.cqm-kpi h2 { font-size: 13px; font-weight: 750; }
-.cqm-kpi-value { font-size: clamp(27px, 4vw, 44px); font-weight: 770; line-height: 1.1; letter-spacing: -.065em; white-space: nowrap; }
-.cqm-kpi-value small { font-size: 12px; margin-left: .5em; letter-spacing: 0; }
-.cqm-kpi p { font-size: 12px; }
-.cqm-kpi .cqm-bar { margin: 2px 0; }
+.cqm-kpi { display: grid; align-content: start; gap: 7px; }
+.cqm-kpi h2 { color: var(--cqm-muted); font-size: 12px; font-weight: 700; letter-spacing: .035em; }
+.cqm-kpi-value { font-size: clamp(30px, 3vw, 34px); font-weight: 740; line-height: 1.08; letter-spacing: -.055em; white-space: nowrap; }
+.cqm-kpi p { font-size: 11.5px; }
+.cqm-kpi .cqm-bar { height: 8px; border-radius: 999px; }
+.cqm-support { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; }
 .cqm-kpi-note { overflow-wrap: anywhere; }
-.cqm-sections { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 12px; }
-.cqm-overview { display: grid; grid-template-columns: minmax(230px,.85fr) minmax(0,1.15fr); gap: 16px; }
-.cqm-donut-layout { display: grid; grid-template-columns: minmax(95px, 150px) minmax(0,1fr); align-items: center; gap: 8px; }
-.cqm-members { margin-top: 12px; border-top: 3px solid var(--cqm-accent); }
-.cqm-member-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.cqm-limit-control { display: flex; align-items: center; gap: 6px; font-size: 12px; }
-.cqm-limit-control input {
-  width: 65px; border: 1px solid var(--cqm-line); color: inherit;
-  background: var(--cqm-surface); border-radius: 6px; padding: 5px;
+.cqm-health { font-size: clamp(15px, 2vw, 18px); font-weight: 740; min-height: 29px; }
+.cqm-page [data-member-status="exceeded"] { --cqm-status-color: light-dark(#b91c1c, #fca5a5); }
+.cqm-page [data-member-status="approaching"] { --cqm-status-color: light-dark(#b34718, #fdba9b); }
+.cqm-page [data-member-status="pace"] { --cqm-status-color: light-dark(#88560c, #fbd38d); }
+.cqm-page [data-member-status="ok"] { --cqm-status-color: var(--cqm-positive); }
+.cqm-health[data-member-status] { color: var(--cqm-status-color); }
+.cqm-page .cqm-chip { color: var(--cqm-accent-ink); background: var(--cqm-accent-bg); border-color: transparent; }
+.cqm-members { margin-top: 15px; }
+.cqm-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 7px 16px; flex-wrap: wrap; margin-bottom: 13px; }
+.cqm-section-heading h2 { font-size: 17px; font-weight: 740; letter-spacing: -.02em; }
+.cqm-section-heading p { font-size: 12px; }
+.cqm-members > .cqm-section-heading { align-items: center; }
+.cqm-member-controls, .cqm-limit-control, .cqm-stepper { display: flex; align-items: center; gap: 7px; }
+.cqm-limit-control { color: var(--cqm-muted); font-size: 12px; font-weight: 650; }
+.cqm-stepper { gap: 0; border: 1px solid var(--cqm-line); border-radius: 10px; background: var(--cqm-neutral); }
+.cqm-stepper button { min-width: 29px; min-height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; }
+.cqm-stepper button:hover { background: var(--cqm-accent-bg); color: var(--cqm-accent-ink); }
+.cqm-stepper input {
+  width: 43px; min-height: 30px; text-align: center; border: 0; border-inline: 1px solid var(--cqm-line); border-radius: 0;
+  padding: 0 2px; color: var(--cqm-ink); background: var(--cqm-surface); appearance: textfield; font-weight: 700;
 }
+.cqm-stepper input::-webkit-inner-spin-button, .cqm-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.cqm-limit-note { margin: -2px 0 8px; font-size: 12px; }
 .cqm-member-rows { display: grid; gap: 8px; }
 .cqm-member {
-  display: grid; grid-template-columns: minmax(175px, .65fr) minmax(0, 1.35fr);
-  gap: 7px 18px; align-items: center; padding: 10px 11px;
-  border: 1px solid var(--cqm-line); border-left: 3px solid var(--cqm-row-hue, var(--cqm-line)); border-radius: 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px;
+  padding: 16px 18px; border-radius: 14px; border: 1px solid var(--cqm-line);
+  background: var(--cqm-surface); transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.cqm-member:hover {
+  border-color: color-mix(in srgb, var(--cqm-status-color) 28%, var(--cqm-line));
+  box-shadow: var(--cqm-depth);
 }
 .cqm-member[data-member-status="exceeded"] {
-  border-left-color: #ef4444; background: rgba(239, 68, 68, 0.09);
+  border-color: transparent;
+  background: linear-gradient(light-dark(#fff7f7, #211b27), light-dark(#fff7f7, #211b27)) padding-box,
+    linear-gradient(105deg, rgba(239, 68, 68, .55), rgba(239, 68, 68, .10) 74%) border-box;
 }
-.cqm-member-head, .cqm-member-metric, .cqm-inline-metrics { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.cqm-member-head { align-items: center; }
-.cqm-member-head h3 { overflow-wrap: anywhere; font-size: 14px; }
-.cqm-heartbeat { display: inline-flex; gap: 5px; align-items: center; color: var(--cqm-muted); font-size: 11px; }
-.cqm-heartbeat .cqm-key { width: 6px; height: 6px; flex-basis: 6px; border-radius: 50%; }
-.cqm-member-number { font-size: clamp(21px, 3vw, 33px); line-height: 1.1; letter-spacing: -.05em; }
+.cqm-member[data-member-status="approaching"] {
+  border-color: color-mix(in srgb, #f97316 21%, var(--cqm-line));
+  background: linear-gradient(105deg, color-mix(in srgb, #f97316 5%, var(--cqm-surface)), var(--cqm-surface) 80%);
+}
+.cqm-member-head, .cqm-member-meta, .cqm-inline-metrics { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-width: 0; }
+.cqm-member-head { flex-wrap: nowrap; gap: 9px; }
+.cqm-avatar {
+  flex: 0 0 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--cqm-status-color); background: color-mix(in srgb, var(--cqm-row-hue) 13%, var(--cqm-surface));
+  border: 1px solid color-mix(in srgb, var(--cqm-row-hue) 16%, var(--cqm-line)); font-size: 16px; font-weight: 740;
+}
+.cqm-member-meta h3 { overflow-wrap: anywhere; font-size: 15.5px; font-weight: 740; letter-spacing: -.015em; }
+.cqm-os { background: var(--cqm-neutral); padding: 1px 6px; }
+.cqm-member-metric { display: grid; justify-items: end; gap: 2px; white-space: nowrap; }
+.cqm-member-number { font-size: 24px; line-height: 1; letter-spacing: -.045em; }
+.cqm-member[data-member-status] .cqm-member-number {
+  color: color-mix(in srgb, var(--cqm-row-hue) 57%, var(--cqm-ink));
+}
 .cqm-member[data-member-status="exceeded"] .cqm-member-number { color: var(--cqm-status-color); }
-.cqm-member-context, .cqm-member-footer, .cqm-member-pace { font-size: 11px; color: var(--cqm-muted); }
-.cqm-member-pace { margin-top: 5px; }
-.cqm-member[data-member-status="pace"] .cqm-member-pace { color: var(--cqm-status-color); }
-.cqm-member-footer { grid-column: 1 / -1; }
-.cqm-health { font-size: clamp(15px, 2.2vw, 22px); font-weight: 760; }
-.cqm-health[data-member-status] { color: var(--cqm-status-color); }
-.cqm-details > summary { cursor: pointer; font-weight: 740; }
-.cqm-details[open] > summary { margin-bottom: 13px; }
-.cqm-details h3 { margin: 12px 0 4px; }
-.cqm-copy-status { margin-top: 7px; color: var(--cqm-muted); font-size: 12px; }
-.cqm-copy-status:empty { display: none; }
-.cqm-copy-fallback {
-  display: block; width: 100%; min-width: 0; margin-top: 7px; min-height: 100px;
-  color: inherit; background: var(--cqm-surface); border: 1px solid var(--cqm-line); border-radius: 6px;
+.cqm-member-context, .cqm-member-footer, .cqm-member-remaining { font-size: 11.5px; color: var(--cqm-muted); }
+.cqm-member-context { margin-inline-start: 5px; }
+.cqm-member-remaining { font-weight: 650; }
+.cqm-member[data-member-status="exceeded"] .cqm-member-remaining { color: var(--cqm-status-color); }
+.cqm-member-footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; font-size: 12px; }
+.cqm-member-footer > span + span::before { content: "·"; color: var(--cqm-muted); margin-inline-end: 6px; }
+.cqm-member-footer [data-pace] { color: var(--cqm-status-color); }
+.cqm-heartbeat { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cqm-heartbeat .cqm-key { width: 6px; height: 6px; flex-basis: 6px; border-radius: 50%; }
+.cqm-heartbeat.is-stale { color: light-dark(#a34d16, #fdba9b); }
+.cqm-member-track {
+  grid-column: 1 / -1; padding-top: 18px; padding-bottom: 14px;
+  --cqm-member-line: light-dark(#dc2626, #fb9191);
 }
-.cqm-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 7px 18px; flex-wrap: wrap; margin-bottom: 13px; }
-.cqm-section-heading p { font-size: 12px; }
-.cqm-donut { display: block; width: min(100%, 238px); margin: 0 auto 10px; }
+.cqm-member-rail { height: 14px; overflow: visible; border-radius: 999px; box-shadow: inset 0 1px 2px rgba(15, 23, 42, .08); }
+.cqm-member-fill { border-radius: 999px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .33); }
+.cqm-member:is([data-member-status="exceeded"], [data-member-status="approaching"]) .cqm-member-fill {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .33), 0 0 12px rgba(239, 68, 68, .35);
+}
+.cqm-red-marker { inset-block: 14px 12px; }
+.cqm-red-label {
+  top: -1px; left: clamp(43px, var(--cqm-red-position), calc(100% - 43px));
+  background: color-mix(in srgb, var(--cqm-member-line) 7%, var(--cqm-surface));
+}
+.cqm-track-scale { position: absolute; inset: auto 0 0; font-size: 9.5px; line-height: 1.15; color: var(--cqm-muted); }
+.cqm-track-scale span:nth-child(2) { position: absolute; left: clamp(36px, var(--cqm-red-position), calc(100% - 36px)); transform: translateX(-50%); }
+.cqm-track-scale span:last-child { float: right; }
+.cqm-member-hint { margin-top: 10px; color: var(--cqm-muted); font-size: 12px; }
+.cqm-sections { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 12px; }
+.cqm-overview { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.cqm-donut-layout { display: grid; grid-template-columns: minmax(92px, 150px) minmax(0,1fr); align-items: center; gap: 12px; }
+.cqm-donut { display: block; width: 100%; }
 .cqm-donut circle[data-slice] { cursor: help; }
-.cqm-donut circle[data-slice]:hover, .cqm-donut circle[data-slice]:focus { stroke-width: 4.8; outline: none; }
-.cqm-donut-main { font-size: 11px; font-weight: 760; letter-spacing: -.5px; fill: var(--cqm-ink); }
-.cqm-donut-sub { font-size: 4.4px; fill: var(--cqm-muted); }
-.cqm-chart-note { min-height: 1.55em; color: var(--cqm-muted); font-size: 12px; overflow-wrap: anywhere; text-align: center; }
-.cqm-legend { display: grid; gap: 5px; margin-top: 7px; }
+.cqm-donut circle[data-slice]:hover, .cqm-donut circle[data-slice]:focus { stroke-width: 8.4; outline: none; }
+.cqm-donut-main { font-size: 16px; font-weight: 740; letter-spacing: -.75px; fill: var(--cqm-ink); }
+.cqm-donut-sub { font-size: 5.1px; fill: var(--cqm-muted); }
+.cqm-chart-note { min-height: 1.55em; color: var(--cqm-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.cqm-legend { display: grid; gap: 4px; }
 .cqm-legend-row, .cqm-labeled-key { display: flex; gap: 7px; align-items: center; min-width: 0; }
 .cqm-legend-row { justify-content: space-between; }
 .cqm-labeled-key { overflow-wrap: anywhere; }
 .cqm-legend-row strong { flex-shrink: 0; }
+.cqm-legend-pill { padding: 2px 8px; background: var(--cqm-neutral); border-radius: 999px; font-size: 11.5px; }
+.cqm-legend-pill .cqm-key { border-radius: 50%; width: 7px; height: 7px; flex-basis: 7px; }
+.cqm-alerts { display: grid; gap: 6px; margin-bottom: 8px; }
+.cqm-alerts:empty { display: none; }
+.cqm-alert {
+  --cqm-alert-tone: var(--cqm-series-a);
+  display: flex; align-items: baseline; gap: 7px; overflow-wrap: anywhere; font-size: 12px;
+  padding: 6px 9px; border-radius: 8px;
+  background: color-mix(in srgb, var(--cqm-alert-tone) 7%, var(--cqm-surface));
+}
+.cqm-alert.warning { --cqm-alert-tone: var(--cqm-residual); }
+.cqm-alert.critical { --cqm-alert-tone: #ef4444; }
+.cqm-alert strong { flex-shrink: 0; }
+.cqm-alert strong::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-inline-end: 5px; background: var(--cqm-alert-tone); vertical-align: .12em; }
+.cqm-alert-ok { padding: 10px; border-radius: 9px; font-size: 12px; background: var(--cqm-neutral); color: var(--cqm-muted); }
+.cqm-alert-ok[data-safe="true"] { color: var(--cqm-positive); background: color-mix(in srgb, #10b981 8%, var(--cqm-surface)); }
+.cqm-calibration-event { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--cqm-line); color: var(--cqm-muted); font-size: 11.5px; overflow-wrap: anywhere; }
+.cqm-page .cqm-details { padding-block: 0; }
+.cqm-details > summary { display: flex; align-items: center; gap: 8px; min-height: 49px; cursor: pointer; font-weight: 710; list-style: none; }
+.cqm-details > summary::-webkit-details-marker { display: none; }
+.cqm-details > summary svg { margin-left: auto; width: 16px; height: 16px; flex-shrink: 0; color: var(--cqm-muted); transition: transform .18s ease; }
+.cqm-details > summary .cqm-badge { color: var(--cqm-muted); background: var(--cqm-neutral); }
+.cqm-details[open] > summary { margin-bottom: 12px; border-bottom: 1px solid var(--cqm-line); }
+.cqm-details[open] > summary svg { transform: rotate(180deg); }
+.cqm-details[open] { padding-bottom: 18px; }
+.cqm-details h3 { margin: 12px 0 4px; }
+.cqm-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+.cqm-footer .cqm-action { min-height: 33px; color: var(--cqm-muted); background: transparent; }
 .cqm-table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
 .cqm-table th { font-size: 11px; color: var(--cqm-muted); font-weight: 680; }
 .cqm-table td, .cqm-table th { padding: 9px; border-bottom: 1px solid var(--cqm-line); vertical-align: top; }
@@ -246,50 +384,66 @@ h3 { font-size: 15px; line-height: 1.4; }
 .cqm-chart [data-bucket]:focus { outline: none; stroke: var(--cqm-ink); stroke-dasharray: 3 2; }
 .cqm-timeline-legend { display: flex; flex-wrap: wrap; gap: 6px 15px; margin-top: 7px; font-size: 12px; }
 .cqm-footnote { font-size: 12px; color: var(--cqm-muted); margin-top: 7px; }
-@media (max-width: 1120px) {
-  .cqm-legend { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+@media (max-width: 820px) {
+  .cqm-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-@media (max-width: 880px) {
-  .cqm-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
-}
-@media (max-width: 700px) {
+@media (max-width: 710px) {
   .cqm-overview { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 560px) {
-  .cqm-member { grid-template-columns: minmax(0,1fr); }
-  .cqm-member-controls { margin-top: 4px; }
+  .cqm-page .cqm-panel { padding: 13px 12px; }
+  .cqm-page .cqm-details { padding-block: 0; }
+  .cqm-page .cqm-details[open] { padding-bottom: 13px; }
+  .cqm-header { margin-bottom: 15px; }
+  .cqm-kpis, .cqm-overview { gap: 8px; }
+  .cqm-member { padding: 10px; row-gap: 7px; }
+  .cqm-member-context { display: block; margin-inline-start: 0; }
+  .cqm-member-meta h3 { flex-basis: 100%; }
+  .cqm-member-number { font-size: 22px; }
   .cqm-model-layout { grid-template-columns: minmax(0,1fr); }
   .cqm-device-table { min-width: 575px; }
   .cqm-model-table { min-width: 385px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cqm-page * { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
 <body>
 
-<main class="cqm-page">
+<main class="cqm-page" id="dashboard-page">
+ <div class="cqm-shell">
   <header class="cqm-header">
     <div class="cqm-identity">
       <span class="cqm-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 14l4-5 4 3 4-7"/><path d="M15 5h3v3"/></svg></span>
       <div>
-        <div class="cqm-heading"><h1>Codex 成员周额度监控看板</h1><span id="plan" class="cqm-badge cqm-chip" hidden></span></div>
-        <p class="cqm-meta"><span id="source" class="cqm-badge" hidden></span><span id="timestamp" class="cqm-muted">等待读取数据</span></p>
+        <h1>Codex 成员周额度监控</h1>
+        <p class="cqm-meta"><span id="source" class="cqm-source" hidden></span><span id="plan" hidden></span><span id="timestamp">等待读取数据</span></p>
       </div>
     </div>
     <div class="cqm-actions">
-      <button type="button" id="refresh" hidden>刷新 API 数据</button>
-      <button type="button" id="pick">打开本地 JSON</button>
-      <input type="file" id="file" aria-label="选择本地 summary.json" accept=".json,application/json" hidden>
+      <button type="button" class="cqm-action cqm-action-primary" id="copy-broadcast">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5V4H6a2 2 0 0 0-2 2v10h1"/></svg>复制群播报
+      </button>
+      <button type="button" class="cqm-action" id="refresh" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/></svg>刷新
+      </button>
+      <button type="button" class="cqm-action cqm-action-icon" id="theme-toggle" aria-label="切换深色主题" title="切换深色主题">
+        <svg data-cqm-icon="moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 15.2A8.7 8.7 0 0 1 8.8 3.4a9 9 0 1 0 11.8 11.8Z"/></svg>
+        <svg data-cqm-icon="sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      </button>
     </div>
   </header>
   <p id="message" class="cqm-source-message" role="status"></p>
+  <p id="broadcast-status" class="cqm-copy-status" role="status"></p>
+  <textarea id="broadcast-fallback" class="cqm-copy-fallback" aria-label="可手动复制的群播报" readonly hidden></textarea>
   <noscript><p class="cqm-panel">启用 JavaScript 以查看图表并读取本地 JSON。</p></noscript>
   <div class="cqm-kpis">
     <section class="cqm-panel cqm-kpi">
-      <h2>账号本周总消耗</h2>
+      <h2>全账号本周已用</h2>
       <div class="cqm-kpi-value cqm-number" id="weekly-used">—</div>
       <div class="cqm-bar" id="weekly-bar"></div>
-      <p class="cqm-muted" id="weekly-reset">重置倒计时 —</p>
-      <p class="cqm-muted" id="week-progress">本周进度 —</p>
+      <p class="cqm-muted cqm-support"><span id="weekly-reset">重置倒计时 —</span><span id="week-progress">本周进度 —</span></p>
     </section>
     <section class="cqm-panel cqm-kpi">
       <h2>红线健康度</h2>
@@ -299,44 +453,47 @@ h3 { font-size: 15px; line-height: 1.4; }
     <section class="cqm-panel cqm-kpi">
       <h2>单成员警戒红线</h2>
       <div class="cqm-kpi-value cqm-number" id="member-limit-kpi">25%</div>
-      <p class="cqm-muted">以账号总周额度为基准，可在成员区试调</p>
+      <p class="cqm-muted">占账号总周额度</p>
     </section>
     <section class="cqm-panel cqm-kpi">
       <h2>未统计端残差（Web / App）</h2>
       <div class="cqm-kpi-value cqm-number" id="residual">—</div>
-      <p id="residual-share" class="cqm-muted">占已用 —</p>
-      <span id="calibration" class="cqm-badge cqm-chip"></span>
+      <p class="cqm-muted cqm-support"><span id="calibration" class="cqm-badge cqm-chip"></span><span id="residual-share">占已用 —</span></p>
     </section>
   </div>
   <section class="cqm-panel cqm-members" aria-labelledby="member-heading">
     <header class="cqm-section-heading">
       <h2 id="member-heading">各成员周额度消耗监控（25% 警告红线）</h2>
       <div class="cqm-member-controls">
-        <label class="cqm-limit-control" for="member-limit">成员红线 (%) <input id="member-limit" type="number" inputmode="decimal" min="5" max="100" step="any" value="25"></label>
-        <button type="button" id="copy-broadcast">复制群播报</button>
+        <label class="cqm-limit-control" for="member-limit">成员红线 (%)</label>
+        <span class="cqm-stepper">
+          <button type="button" id="decrease-limit" aria-label="降低成员红线"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+          <input id="member-limit" class="cqm-number" type="number" inputmode="decimal" min="5" max="100" step="any" value="25">
+          <button type="button" id="increase-limit" aria-label="提高成员红线"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 12h12m-6-6v12"/></svg></button>
+        </span>
       </div>
     </header>
-    <p class="cqm-muted" id="member-limit-note" hidden>正在试算本页红线。</p>
+    <p class="cqm-muted cqm-limit-note" id="member-limit-note" hidden>正在试算本页红线。</p>
     <div id="member-rows" class="cqm-member-rows"></div>
+    <p id="single-member-hint" class="cqm-member-hint" hidden>其他成员运行安装脚本上报后，将自动在此按周消耗降序展示。</p>
     <p id="no-devices" class="cqm-empty" hidden>尚无成员用量。可导入 summary.json 查看。</p>
-    <p id="broadcast-status" class="cqm-copy-status" role="status"></p>
-    <textarea id="broadcast-fallback" class="cqm-copy-fallback" aria-label="可手动复制的群播报" readonly hidden></textarea>
   </section>
   <div class="cqm-sections">
-    <div class="cqm-panel cqm-overview">
-      <section>
+    <div class="cqm-overview">
+      <section class="cqm-panel">
         <header class="cqm-section-heading"><h2>已用周额度归因</h2></header>
         <div class="cqm-donut-layout"><div id="donut"></div><div id="device-legend" class="cqm-legend"></div></div>
         <p id="donut-note" class="cqm-chart-note"></p>
       </section>
-      <section>
-        <header class="cqm-section-heading"><h2>关键告警</h2></header>
+      <section class="cqm-panel">
+        <header class="cqm-section-heading"><h2>告警与校准动态</h2></header>
         <div id="alerts" class="cqm-alerts" aria-label="额度预警"></div>
-        <p id="no-alerts" class="cqm-muted" hidden>当前没有额度预警。</p>
+        <p id="no-alerts" class="cqm-alert-ok" hidden>当前没有额度预警。</p>
+        <p id="calibration-event" class="cqm-calibration-event"></p>
       </section>
     </div>
     <details id="model-details" class="cqm-panel cqm-details">
-      <summary>展开查看：按模型消耗拆分与 Token / 缓存明细</summary>
+      <summary>模型消耗与缓存明细 <span id="model-count" class="cqm-badge cqm-number"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
       <p class="cqm-muted cqm-inline-metrics"><span id="cost"></span><span id="traffic"></span><span id="cache"></span></p>
       <header class="cqm-section-heading"><h2>模型分布</h2><p class="cqm-muted">按监控设备的等价加权成本</p></header>
       <p id="no-models" class="cqm-empty" hidden>当前没有模型用量记录。</p>
@@ -359,7 +516,7 @@ h3 { font-size: 15px; line-height: 1.4; }
       <p id="no-token-details" class="cqm-empty" hidden>尚无成员 Token 记录。</p>
     </details>
     <details id="timeline-details" class="cqm-panel cqm-details">
-      <summary>展开查看：7 天分时并发趋势与校准诊断</summary>
+      <summary>7 天并发趋势图 <span id="timeline-count" class="cqm-badge cqm-number"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
       <header class="cqm-section-heading"><h2>成员并发时间线</h2><p class="cqm-muted">堆叠柱为成员等价加权成本，折线为官方周额度</p></header>
       <div id="timeline" class="cqm-scroll"></div>
       <div id="timeline-legend" class="cqm-timeline-legend"></div>
@@ -369,6 +526,13 @@ h3 { font-size: 15px; line-height: 1.4; }
       <p id="primary" class="cqm-muted"></p>
     </details>
   </div>
+  <footer class="cqm-footer">
+    <button type="button" class="cqm-action" id="import-json">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span id="pick">导入本地 JSON</span>
+    </button>
+    <input type="file" id="file" aria-label="选择本地 summary.json" accept=".json,application/json" hidden>
+  </footer>
+ </div>
 </main>
 
 <script type="application/json" id="cqm-data">{"summary":{"account":{},"devices":[]},"api_url":"/api/summary","auto_refresh":true}</script>
@@ -385,7 +549,7 @@ const points = (value) => value == null ? "—" : "+" + value.toFixed(2) + "%";
 const bounded = (value) => Math.max(0, Math.min(100, value));
 const palette = [
   "var(--cqm-series-a)", "var(--cqm-series-b)", "var(--cqm-series-c)",
-  "#23869d", "#bb5480", "#776ab2", "#52823f", "#797452"
+  "var(--cqm-series-d)", "#bb5480", "#776ab2", "#52823f", "#797452"
 ];
 const deviceColor = (index) => palette[index % palette.length];
 const element = (tag, value, className) => {
@@ -476,12 +640,12 @@ function getMemberHeat(usedPct, limitPct) {
   const ratio = Math.max(0, usedPct / Math.max(1, limitPct));
   if (ratio >= 1) return {
     hue: "#b91c1c",
-    gradient: "linear-gradient(90deg, #f97316 0%, #ef4444 50%, #b91c1c 100%)"
+    gradient: "linear-gradient(90deg, #f97316 0%, #dc2626 50%, #b91c1c 100%)"
   };
 
   const stops = [
-    [0, "#0d9488"], [0.24, "#10b981"], [0.45, "#14b8a6"], [0.59, "#eab308"],
-    [0.72, "#f59e0b"], [0.86, "#f97316"], [0.99, "#ef4444"], [1, "#ef4444"]
+    [0, "#10b981"], [0.28, "#10b981"], [0.43, "#06b6d4"], [0.62, "#eab308"],
+    [0.72, "#f59e0b"], [0.86, "#f97316"], [1, "#dc2626"]
   ];
   const index = stops.findIndex(([position]) => position > ratio);
   const [start, from] = stops[index - 1];
@@ -493,7 +657,9 @@ function getMemberHeat(usedPct, limitPct) {
     return Math.round(a + (b - a) * progress);
   });
   const hue = "rgb(" + rgb.join(", ") + ")";
-  return {hue, gradient: "linear-gradient(90deg, #0d9488 0%, " + hue + " 100%)"};
+  const ramp = stops.slice(1, index).filter(([position]) => position < ratio)
+    .map(([position, color]) => color + " " + (position / ratio * 100).toFixed(2) + "%");
+  return {hue, gradient: "linear-gradient(90deg, " + ["#10b981 0%", ...ramp, hue + " 100%"].join(", ") + ")"};
 }
 
 function memberPlan(member, accountLimit, override, elapsed, remainingDays, accountUsed) {
@@ -586,7 +752,7 @@ function appendCell(row, value, className) {
   return cell;
 }
 
-function renderAlerts(items) {
+function renderAlerts(items, safe, shownLimit) {
   const labels = {critical: "严重", warning: "预警", info: "提示"};
   const alerts = records(items).map((alert) => {
     const level = Object.prototype.hasOwnProperty.call(labels, alert.level) ? alert.level : "info";
@@ -596,7 +762,10 @@ function renderAlerts(items) {
     return node;
   });
   get("alerts").replaceChildren(...alerts);
-  get("no-alerts").hidden = alerts.length > 0;
+  const empty = get("no-alerts");
+  empty.hidden = alerts.length > 0;
+  empty.dataset.safe = String(safe);
+  empty.textContent = safe ? "一切正常 · 全员处于 " + limitText(shownLimit) + " 红线内" : "当前没有额度预警。";
 }
 
 function renderKpis(summary, attribution, devices) {
@@ -640,6 +809,7 @@ function renderKpis(summary, attribution, devices) {
     detail.textContent = calibration.note || "积累单机独跑区间后可估算未监控用量。";
   }
   pill.title = detail.textContent;
+  get("calibration-event").textContent = detail.textContent;
 }
 
 function renderDeviceTable(devices) {
@@ -677,7 +847,7 @@ function renderDonut(attribution) {
   const chart = svg("svg", {
     viewBox: "0 0 100 100", class: "cqm-donut", role: "group", "aria-label": "已用周额度归因圆环图"
   });
-  chart.append(svg("circle", {cx: 50, cy: 50, r: 38, fill: "none", stroke: "var(--cqm-remaining)", "stroke-width": 4}));
+  chart.append(svg("circle", {cx: 50, cy: 50, r: 38, fill: "none", stroke: "var(--cqm-remaining)", "stroke-width": 7}));
   const note = get("donut-note");
   const baseNote = used === null ? "缺少官方周额度数据"
     : used === 0 ? "当前窗口没有已用额度"
@@ -692,11 +862,11 @@ function renderDonut(attribution) {
   for (const part of parts) {
     if (part.width <= 0) continue;
     const span = part.width / bounded(used) * 100;
-    const gap = span < 1.5 || span >= 99.9 ? 0 : 0.9;
+    const gap = span < 4 || span >= 99.9 ? 0 : 2.6;
     const ring = svg("circle", {
-      cx: 50, cy: 50, r: 38, fill: "none", stroke: part.color, "stroke-width": 4,
+      cx: 50, cy: 50, r: 38, fill: "none", stroke: part.color, "stroke-width": 7,
       pathLength: 100, transform: "rotate(-90 50 50)",
-      "stroke-dasharray": (span - gap) + " " + (100 - span + gap), "stroke-dashoffset": -offset,
+      "stroke-linecap": gap ? "round" : "butt", "stroke-dasharray": (span - gap) + " " + (100 - span + gap), "stroke-dashoffset": -offset,
       "data-slice": "", "aria-label": part.name + "，占已用 " + percent(part.share), tabindex: 0
     });
     ring.addEventListener("pointerenter", () => showSlice(part));
@@ -707,18 +877,19 @@ function renderDonut(attribution) {
     offset += span;
   }
   chart.append(
-    svg("text", {x: 50, y: 50, "text-anchor": "middle", class: "cqm-donut-main"}, percent(used)),
-    svg("text", {x: 50, y: 59, "text-anchor": "middle", class: "cqm-donut-sub"}, "账号周额度已用")
+    svg("text", {x: 50, y: 53, "text-anchor": "middle", class: "cqm-donut-main"}, percent(used)),
+    svg("text", {x: 50, y: 63, "text-anchor": "middle", class: "cqm-donut-sub"}, "账号周额度已用")
   );
   get("donut").replaceChildren(chart);
   get("device-legend").replaceChildren(...parts.map((part) => {
-    const entry = element("div", null, "cqm-legend-row");
-    entry.append(label(part.name, part.color), element("strong", percent(part.share), "cqm-number"));
+    const entry = element("div", null, "cqm-legend-row cqm-legend-pill");
+    entry.append(label(part.name, part.color), element("strong", part.share === null ? "—" : part.share.toFixed(2) + "%", "cqm-number"));
     return entry;
   }));
 }
 
 function renderModels(models) {
+  get("model-count").textContent = models.length + " 个模型";
   get("no-models").hidden = models.length > 0;
   get("model-layout").hidden = models.length === 0;
   const bars = [];
@@ -756,6 +927,7 @@ function renderModels(models) {
 }
 
 function renderTimeline(buckets, devices) {
+  get("timeline-count").textContent = buckets.length + " 个时段";
   const host = get("timeline");
   const detail = get("timeline-detail");
   const legend = get("timeline-legend");
@@ -928,54 +1100,74 @@ function readWeek(summary) {
   return {elapsed, remaining, progress};
 }
 
-function memberHeartbeat(member, summary) {
-  const heartbeat = element("span", null, "cqm-heartbeat");
+function memberSyncState(member, summary) {
   const sampled = number(summary.generated_at_epoch);
   const seen = number(member.last_seen_epoch);
   const age = number(member.stale_hours_ago) ?? (sampled !== null && seen !== null ? Math.max(0, sampled - seen) / 3600 : null);
-  const stale = member.is_stale ?? member.stale ?? (age > 24);
+  return {age, stale: Boolean((member.is_stale ?? member.stale) || age > 24)};
+}
+
+function memberHeartbeat(member, summary) {
+  const {age, stale} = memberSyncState(member, summary);
   const name = stale ? (age === null ? "未同步" : "未同步 " + age.toFixed(1) + "h")
-    : member.window_aligned === false ? "跨周" : "在线";
-  heartbeat.append(key(stale || member.window_aligned === false ? "var(--cqm-unknown)" : "var(--cqm-series-a)"), element("span", name));
+    : member.window_aligned === false ? "跨周"
+    : age === null ? "在线" : age < 1 / 6 ? "刚刚同步" : "已同步";
+  const heartbeat = element("span", name, stale ? "cqm-heartbeat is-stale" : "cqm-heartbeat");
   const lastSeen = dateText(stamp(member.last_seen_epoch, member.last_seen_iso));
   if (lastSeen !== "—") heartbeat.title = "最近采集 " + lastSeen;
   return heartbeat;
+}
+
+function dashboardTrack(plan, maxUsed) {
+  const track = memberTrack(plan, maxUsed);
+  const scale = element("div", null, "cqm-track-scale");
+  scale.setAttribute("aria-hidden", "true");
+  const max = Math.max(35, plan.limit * 1.4, maxUsed + 4);
+  for (const point of [0, plan.limit, max]) scale.append(element("span", limitText(point)));
+  track.append(scale);
+  return track;
 }
 
 function dashboardMemberRow(plan, maxUsed, summary) {
   const {member, used, limit, remaining, daily, projected, state, pace, share} = plan;
   const row = element("article", null, "cqm-member cqm-number");
   row.dataset.memberStatus = state;
-  row.style.setProperty("--cqm-row-hue", used === null ? "var(--cqm-line)" : getMemberHeat(used, limit).hue);
-  const identity = element("div");
+  row.style.setProperty("--cqm-row-hue", used === null ? "var(--cqm-muted)" : getMemberHeat(used, limit).hue);
+
+  const name = memberName(member);
+  const avatar = element("span", name.match(/[\\p{L}\\p{N}]/u)?.[0]?.toUpperCase() || "·", "cqm-avatar");
+  avatar.setAttribute("aria-hidden", "true");
   const head = element("header", null, "cqm-member-head");
-  head.append(element("h3", memberName(member)));
+  const meta = element("div", null, "cqm-member-meta");
+  meta.append(element("h3", name));
   if (member.os) {
-    const platform = element("span", member.os === "Darwin" ? "macOS" : member.os, "cqm-badge cqm-muted");
+    const platform = element("span", member.os === "Darwin" ? "macOS" : member.os, "cqm-badge cqm-muted cqm-os");
     if (member.arch) platform.title = member.arch;
-    head.append(platform);
+    meta.append(platform);
   }
-  head.append(memberHeartbeat(member, summary), memberBadge(plan));
+  meta.append(memberBadge(plan));
+  head.append(avatar, meta);
+
   const metric = element("div", null, "cqm-member-metric");
-  metric.append(element("strong", percent(used), "cqm-member-number"),
-    element("span", "占总周额度 · 红线 " + limitText(limit), "cqm-member-context"));
-  identity.append(head, metric);
+  const figures = element("span");
+  figures.append(element("strong", percent(used), "cqm-member-number"),
+    element("span", "/ " + limitText(limit) + " 红线", "cqm-member-context"));
+  const remainingText = used === null ? "待同步" : state === "exceeded" ? plan.badge : "剩 " + percent(remaining);
+  metric.append(figures, element("span", remainingText, "cqm-member-remaining"));
 
-  const visuals = element("div");
-  const context = [];
-  if (used !== null) {
-    context.push(state === "exceeded" ? "超过红线 " + percent(Math.max(0, used - limit))
-      : "距离红线剩 " + percent(remaining));
-    if (pace && projected !== null && state !== "approaching") context.push("按当前节奏预计达 " + percent(projected));
-    if (daily !== null && state !== "exceeded") context.push("日均可用 " + percent(daily) + "/天");
-  } else {
-    context.push("等待当前周窗口的成员用量");
+  const footer = element("div", null, "cqm-member-footer");
+  if (daily !== null && state !== "exceeded") {
+    footer.append(element("span", "日均可用 " + daily.toFixed(2) + "%/天"));
   }
-  visuals.append(memberTrack(plan, maxUsed), element("p", context.join(" · "), "cqm-member-pace"));
-
-  const footer = "等价成本 " + money(member.weighted_cost_usd) + " · 占已用池 " + percent(share)
-    + " · " + int(member.sessions_counted) + " 个会话";
-  row.append(identity, visuals, element("p", footer, "cqm-member-footer"));
+  if (pace && projected !== null && state !== "approaching") {
+    const forecast = element("span", "按当前节奏预计达 " + percent(projected));
+    forecast.setAttribute("data-pace", "");
+    footer.append(forecast);
+  }
+  footer.append(element("span", "等价成本 " + money(member.weighted_cost_usd)),
+    element("span", "占已用池 " + percent(share)), element("span", int(member.sessions_counted) + " 个会话"),
+    memberHeartbeat(member, summary));
+  row.append(head, metric, dashboardTrack(plan, maxUsed), footer);
   return row;
 }
 
@@ -1006,22 +1198,30 @@ function renderMembers(summary) {
   const shownLimit = limitOverride ?? accountLimit;
   const plans = records(summary.devices).map((member) =>
     memberPlan(member, accountLimit, limitOverride, elapsed, remaining, number(account.secondary_used_percent)));
+  plans.sort((a, b) => (b.used ?? -1) - (a.used ?? -1));
   currentMemberPlans = plans;
   const maxUsed = plans.reduce((max, plan) => Math.max(max, plan.used ?? 0), 0);
   get("member-rows").replaceChildren(...plans.map((plan) => dashboardMemberRow(plan, maxUsed, summary)));
   get("no-devices").hidden = plans.length > 0;
+  get("single-member-hint").hidden = plans.length !== 1;
 
   const counts = {exceeded: 0, approaching: 0, pace: 0, ok: 0, unknown: 0};
   for (const plan of plans) counts[plan.state]++;
   const health = get("member-health");
   health.dataset.memberStatus = ["exceeded", "approaching", "pace", "ok"].find((state) => counts[state] > 0) || "unknown";
-  health.textContent = counts.exceeded + " 超限 · " + counts.approaching + " 逼近";
-  get("member-health-note").textContent = "共 " + plans.length + " 成员" + (counts.pace ? " · " + counts.pace + " 节奏预警" : "");
+  const safe = counts.ok > 0 && counts.ok === plans.length;
+  const hasWarnings = counts.exceeded + counts.approaching > 0;
+  health.textContent = safe ? "全员安全" : hasWarnings ? counts.exceeded + " 超限 · " + counts.approaching + " 逼近"
+    : counts.pace ? counts.pace + " 节奏预警" : "等待成员用量";
+  const active = plans.filter(({member}) => member.window_aligned !== false && !memberSyncState(member, summary).stale).length;
+  const activity = active === plans.length ? "共 " + active + " 位活跃成员" : active + " / " + plans.length + " 位成员在线";
+  get("member-health-note").textContent = activity
+    + (hasWarnings && counts.pace ? " · " + counts.pace + " 节奏预警" : "");
   get("member-limit-kpi").textContent = limitText(shownLimit);
   get("member-heading").textContent = "各成员周额度消耗监控（" + limitText(shownLimit) + " 警告红线）";
   get("member-limit-note").hidden = limitOverride === null;
   get("week-progress").textContent = "本周进度 " + percent(progress);
-  renderAlerts(adjustedAlerts(summary, plans));
+  renderAlerts(adjustedAlerts(summary, plans), safe, shownLimit);
 }
 
 function groupBroadcast() {
@@ -1064,13 +1264,22 @@ async function copyBroadcast() {
 }
 
 const limitInput = get("member-limit");
-limitInput.addEventListener("input", () => {
+function applyLimit() {
   if (limitInput.value === "" || !limitInput.validity.valid) return;
   limitOverride = limitInput.valueAsNumber;
   get("broadcast-status").textContent = "";
   get("broadcast-fallback").hidden = true;
   renderMembers(current);
-});
+}
+limitInput.addEventListener("input", applyLimit);
+function stepLimit(change) {
+  const value = limitInput.validity.valid && limitInput.value !== ""
+    ? limitInput.valueAsNumber : limitOverride ?? defaultMemberLimit(current.account);
+  limitInput.value = String(Math.max(Number(limitInput.min), Math.min(Number(limitInput.max), value + change)));
+  applyLimit();
+}
+get("decrease-limit").addEventListener("click", () => stepLimit(-1));
+get("increase-limit").addEventListener("click", () => stepLimit(1));
 limitInput.addEventListener("change", () => {
   if (limitInput.value === "" || !limitInput.validity.valid) {
     limitInput.value = String(limitOverride ?? defaultMemberLimit(current.account));
@@ -1085,8 +1294,9 @@ function render(summary, source) {
   plan.hidden = !plan.textContent;
   get("source").hidden = false;
   get("source").textContent = source;
+  get("source").dataset.live = String(source === "实时同步");
   const generated = dateText(stamp(summary.generated_at_epoch, summary.generated_at));
-  get("timestamp").textContent = generated === "—" ? "采集时间未知" : "数据更新 " + generated;
+  get("timestamp").textContent = generated === "—" ? "采集时间未知" : "更新于 " + generated;
   const devices = records(summary.devices);
   const attribution = quotaParts(summary);
   limitInput.value = String(limitOverride ?? defaultMemberLimit(account));
@@ -1121,7 +1331,7 @@ async function refresh() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     const summary = validated(await response.json());
     if (id !== requestId) return;
-    render(summary, "API 实时数据");
+    render(summary, "实时同步");
     setMessage("API 数据已刷新");
   } catch (error) {
     if (id === requestId) setMessage("刷新失败 · " + error.message);
@@ -1130,7 +1340,7 @@ async function refresh() {
   }
 }
 
-get("pick").addEventListener("click", () => get("file").click());
+get("import-json").addEventListener("click", () => get("file").click());
 get("file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   event.target.value = "";
@@ -1145,6 +1355,25 @@ get("file").addEventListener("change", async (event) => {
     if (id === requestId) setMessage("无法读取 summary.json · " + error.message);
   }
 });
+
+const dashboardPage = get("dashboard-page");
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+const themeToggle = get("theme-toggle");
+
+function syncThemeControl() {
+  const theme = dashboardPage.dataset.cqmTheme ?? (systemTheme.matches ? "dark" : "light");
+  dashboardPage.dataset.themeCurrent = theme;
+  const label = theme === "dark" ? "切换浅色主题" : "切换深色主题";
+  themeToggle.setAttribute("aria-label", label);
+  themeToggle.title = label;
+}
+
+themeToggle.addEventListener("click", () => {
+  dashboardPage.dataset.cqmTheme = dashboardPage.dataset.themeCurrent === "dark" ? "light" : "dark";
+  syncThemeControl();
+});
+systemTheme.addEventListener("change", syncThemeControl);
+syncThemeControl();
 
 render(current, current.is_demo ? "示例数据" : "汇总快照");
 if (payload.api_url) {
@@ -1168,32 +1397,226 @@ const LOGIN_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Codex 成员周额度监控 · 团队口令验证</title>
   <style>
-    :root { color-scheme: light dark; font: 16px/1.55 system-ui, sans-serif; }
-    body { margin: 0; display: grid; min-height: 100svh; place-items: center; background: light-dark(#f1f4f0, #141b17); }
-    main { box-sizing: border-box; width: min(26rem, calc(100% - 2rem)); padding: clamp(1.4rem, 5vw, 2.5rem);
-           border: 1px solid light-dark(#d6dfd8, #36453b); border-radius: 1.15rem; background: Canvas; color: CanvasText; }
-    h1 { margin: 0 0 .25rem; font-size: clamp(1.3rem, 5vw, 1.7rem); line-height: 1.3; }
-    p { margin: 0 0 1.5rem; }
-    label, button { font-weight: 600; }
-    input, button { display: block; box-sizing: border-box; width: 100%; margin-top: .5rem; padding: .7rem .85rem;
-                    border-radius: .6rem; font: inherit; }
-    input { border: 1px solid light-dark(#9aaba1, #728278); background: Field; color: FieldText; }
-    button { margin-top: 1rem; border: 0; background: light-dark(#145438, #91d9ae);
-             color: light-dark(white, #102c1e); font-weight: 650; cursor: pointer; }
-    .error { color: light-dark(#a52224, #ffacad); margin: .6rem 0 0; }
+    :root {
+      color-scheme: light;
+      font: 100%/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --canvas: #f8fafc;
+      --ambient: #e6ebff;
+      --card: #fff;
+      --ink: #101828;
+      --muted: #526178;
+      --hairline: #dfe5ef;
+      --field: #f8fafc;
+      --field-border: #cbd5e1;
+      --placeholder: #5e6c82;
+      --focus: #315de6;
+      --focus-halo: rgb(49 93 230 / 15%);
+      --button: linear-gradient(112deg, #2455db, #4f46d9);
+      --button-shadow: 0 4px 10px rgb(48 70 204 / 23%);
+      --card-shadow: 0 2px 6px rgb(15 23 42 / 4%), 0 20px 55px -18px rgb(40 55 104 / 24%);
+      --error-ink: #a32136;
+      --error-fill: #fff1f3;
+      --error-border: #f2b6c1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --canvas: #090d16;
+        --ambient: #1a2046;
+        --card: #111726;
+        --ink: #eef2ff;
+        --muted: #a8b4ca;
+        --hairline: #293349;
+        --field: #0c1220;
+        --field-border: #38445e;
+        --placeholder: #98a6bf;
+        --focus: #8ca4ff;
+        --focus-halo: rgb(106 134 255 / 24%);
+        --button: linear-gradient(112deg, #2f5add, #5546db);
+        --button-shadow: 0 4px 14px rgb(49 70 212 / 33%);
+        --card-shadow: 0 2px 8px rgb(0 0 0 / 25%), 0 24px 64px -18px rgb(0 0 0 / 60%);
+        --error-ink: #ffb4c0;
+        --error-fill: #321d2b;
+        --error-border: #683448;
+      }
+    }
+    body {
+      box-sizing: border-box;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      margin: 0;
+      padding: 24px 16px;
+      place-items: center;
+      background: radial-gradient(ellipse 38rem 26rem at 50% 0%, var(--ambient), transparent 78%), var(--canvas);
+      color: var(--ink);
+    }
+    main {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 400px;
+      padding: 36px 32px;
+      border: 1px solid var(--hairline);
+      border-radius: 20px;
+      background: var(--card);
+      box-shadow: var(--card-shadow);
+    }
+    header { margin-bottom: 26px; text-align: center; }
+    .emblem { display: block; margin: 0 auto 18px; filter: drop-shadow(0 6px 10px rgb(57 77 221 / 25%)); }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 5.4vw, 1.5625rem);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -.025em;
+    }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
+    label { display: block; margin-bottom: 7px; font-size: .8125rem; font-weight: 650; }
+    input, button {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      font: inherit;
+    }
+    input {
+      display: block;
+      border: 1px solid var(--field-border);
+      background: var(--field);
+      color: var(--ink);
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    input::placeholder { color: var(--placeholder); opacity: 1; }
+    input[aria-invalid="true"] { border-color: var(--error-border); }
+    input:focus {
+      border-color: var(--focus);
+      outline: 1px solid var(--focus);
+      outline-offset: -1px;
+      box-shadow: 0 0 0 4px var(--focus-halo);
+    }
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      border: 1px solid transparent;
+      background: var(--button);
+      box-shadow: var(--button-shadow);
+      color: #fff;
+      font-size: .9375rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform 160ms ease-out, filter 160ms ease-out;
+    }
+    @media (hover: hover) {
+      button:enabled:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    }
+    button:enabled:active { transform: translateY(1px); filter: brightness(.96); }
+    button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    button:disabled { opacity: .8; box-shadow: none; cursor: wait; }
+    button:disabled::before {
+      box-sizing: border-box;
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgb(255 255 255 / 45%);
+      border-top-color: #fff;
+      border-radius: 50%;
+      content: "";
+      animation: login-spin .8s linear infinite;
+    }
+    @keyframes login-spin { to { transform: rotate(1turn); } }
+    .error {
+      margin: 9px 0 0;
+      padding: 9px 11px;
+      border: 1px solid var(--error-border);
+      border-radius: 9px;
+      background: var(--error-fill);
+      color: var(--error-ink);
+      font-size: .8125rem;
+    }
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+      color: var(--muted);
+      font-size: .75rem;
+      text-align: center;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+    @media (max-width: 360px) {
+      main { padding-inline: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      input, button { transition: none; }
+      button:enabled:hover, button:enabled:active { transform: none; }
+      button:disabled::before { animation: none; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Codex 成员周额度监控</h1>
-    <p>团队口令验证</p>
-    <form method="post" action="/api/login">
+  <main aria-labelledby="login-title">
+    <header>
+      <svg class="emblem" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="emblem-fill" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#3973fa"/>
+            <stop offset="1" stop-color="#5341dc"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#emblem-fill)" d="M24 0C43.8 0 48 4.2 48 24S43.8 48 24 48 0 43.8 0 24 4.2 0 24 0Z"/>
+        <path d="M14.5 30v3.5M21 26v7.5M27.5 21.5v12M34 15.5v18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M14.5 19h7" stroke="#c7d2fe" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <h1 id="login-title">Codex 成员周额度监控</h1>
+      <p class="subtitle">输入团队口令查看全员 25% 红线实时看板</p>
+    </header>
+    <form id="login-form" method="post" action="/api/login">
       <label for="token">团队口令</label>
-      <input id="token" name="token" type="password" autocomplete="current-password" required>
+      <input id="token" name="token" type="password" autocomplete="current-password" placeholder="请输入团队口令" required>
       <!-- LOGIN_ERROR -->
-      <button type="submit">进入仪表板</button>
+      <button type="submit">进入实时看板</button>
     </form>
+    <span id="login-status" class="sr-only" role="status"></span>
+    <footer>仅统计数值与额度水位 · 零对话正文存储</footer>
   </main>
+  <script>
+    (() => {
+      const form = document.getElementById("login-form");
+      const password = document.getElementById("token");
+      const button = form.querySelector("button");
+      const status = document.getElementById("login-status");
+      const initialLabel = button.textContent;
+      const error = form.querySelector(".error");
+      if (error) {
+        error.id = "login-error";
+        password.setAttribute("aria-invalid", "true");
+        password.setAttribute("aria-describedby", error.id);
+      }
+      form.addEventListener("submit", event => {
+        if (button.disabled) {
+          event.preventDefault();
+          return;
+        }
+        button.disabled = true;
+        button.textContent = "正在验证…";
+        status.textContent = "正在验证团队口令";
+      });
+      window.addEventListener("pageshow", () => {
+        button.disabled = false;
+        button.textContent = initialLabel;
+        status.textContent = "";
+      });
+    })();
+  </script>
 </body>
 </html>`;
 

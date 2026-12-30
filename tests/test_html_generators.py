@@ -366,10 +366,31 @@ console.log(JSON.stringify({
         self.assertLess(document.index('id="activity-heatmap-panel"'), document.index('class="cqm-overview"'))
         self.assertIn("本周暂无分时活跃数据", page.visible_text)
         script = page.scripts[-1]
-        for text in ("全员汇总", "全员并排对比", "活跃天数", "活跃时段", "重度时段", "峰值时段", "并发成员：",
+        for text in ("本周活跃热力图（7 天 × 24 小时）", "分成员卡片", "全员汇总", "活跃天数", "活跃小时", "重度时段", "峰值时段", "并发成员：",
                      "pointerenter", "ArrowRight", 'button.dataset.heatLevel', '"aria-pressed"', "活动强度图例"):
             self.assertIn(text, document)
         self.assertRegex(script, r"renderTimeline\(summary\);\s*renderActivity\(summary\);")
+        self.assertIn('const activityTicks = [0, 4, 8, 12, 16, 20, 23]', script)
+        self.assertIn('hour + ":00–" + hour + ":59"', script)
+
+    def test_activity_layout_uses_squares_and_defaults_to_member_cards(self):
+        page = Page(render_dashboard_html())
+        css = "".join(page.styles)
+        cell = re.search(r"\.cqm-activity-cell\s*\{([^}]+)\}", css).group(1)
+        for rule in ("aspect-ratio: 1 / 1", "width: 100%", "border-radius: 3.5px"):
+            self.assertIn(rule, cell)
+        self.assertNotRegex(cell, r"\bheight\s*:")
+        self.assertIn("44px repeat(24, minmax(8px, 15px)) 40px", css)
+        self.assertIn('62px repeat(24, minmax(11px, 21px)) 46px', css)
+        self.assertIn('@media (min-width: 900px) {\n  [data-view="cards"]', css)
+        self.assertIn('grid-template-columns: repeat(2, minmax(0, 1fr))', css)
+        self.assertIn('.cqm-activity-layout[data-view="wide"]', css)
+        self.assertIn('grid-template-columns: minmax(0, max-content) minmax(148px, 1fr)', css)
+        toggle = {attrs["data-activity-view"]: attrs["aria-pressed"] for tag, attrs in page.tags
+                  if tag == "button" and "data-activity-view" in attrs}
+        self.assertEqual(toggle, {"cards": "true", "all": "false"})
+        self.assertIn('let activitySelection = "cards"', page.scripts[-1])
+        self.assertIn('show(multiple ? activitySelection : "single")', page.scripts[-1])
 
     @unittest.skipUnless(shutil.which("node"), "Node is optional for executing the inline JavaScript")
     def test_activity_bins_all_days_and_scales_each_member_to_weekly_points(self):
@@ -378,6 +399,7 @@ console.log(JSON.stringify({
             script[script.index("const get ="):script.index("function quotaParts")]
             + script[script.index("const stamp ="):script.index("const dateFormat =")]
             + script[script.index("const activityLevels"):script.index("function activitySwatch")]
+            + script[script.index("function activityDailyTotals"):script.index("function renderActivityGrid")]
         )
         checks = """
 const local = (day, hour) => new Date(2027, 2, day, hour).valueOf() / 1000;
@@ -391,19 +413,22 @@ const summary = {
 };
 const heat = buildActivityData(summary);
 const fallback = buildActivityData({...summary, window:{}, calibration:{}, timeline:[sample(14, 15, {b:1})]});
-const demoHeat = buildActivityData(demo);
+const demoHeat = buildActivityData({...demo, devices: [...demo.devices].reverse()});
 const rowTotals = ({cells}) => Array.from({length:7}, (_, i) =>
-  cells.slice(i * 8, i * 8 + 8).reduce((sum, cell) => sum + cell.quotaPoints, 0));
+  cells.slice(i * 24, i * 24 + 24).reduce((sum, cell) => sum + cell.quotaPoints, 0));
 const weekTotals = ({members}) => members.map((member) => Number(rowTotals(member).reduce((a, b) => a + b).toFixed(4)));
+const rounding = Array.from({length: 168}, (_, i) => ({quotaPoints: i % 24 === 0 ? 0.24 : 0}));
 console.log(JSON.stringify({
   days: heat.days.map((day) => day.key), lengths: heat.members.map(({cells}) => cells.length),
   slots: heat.all.cells.flatMap((cell, idx) => cell.costUsd ? [[idx, cell.costUsd, cell.quotaPoints, cell.activeMembers]] : []),
   totals: weekTotals(heat), reference: weekTotals(demoHeat),
   everyMemberHasLightSlot: demoHeat.members.every(({cells}) => cells.some((cell) => heatLevel(cell.quotaPoints, cell.costUsd) === 1)),
-  fallback: [fallback.days[0].key, fallback.days[6].key, fallback.members[1].cells[53].quotaPoints],
+  fallback: [fallback.days[0].key, fallback.days[6].key, fallback.members[1].cells[159].quotaPoints],
+  fallbackDays: activityDailyTotals(fallback.members[1].cells),
+  rounding: activityDailyTotals(rounding),
   empty: buildActivityData({...summary, timeline: []}),
-  quotaLevels: [0.1, 0.799, 0.8, 2.199, 2.2, 4.499, 4.5].map((value) => heatLevel(value, 5)),
-  costLevels: [0, 0.49, 0.5, 1.49, 1.5, 2.99, 3].map((value) => heatLevel(null, value)),
+  quotaLevels: [0.1, 0.499, 0.5, 1.499, 1.5, 2.999, 3].map((value) => heatLevel(value, 5)),
+  costLevels: [0, 0.29, 0.30, 0.89, 0.90, 1.79, 1.80].map((value) => heatLevel(null, value)),
 }));
 """
         result = subprocess.run(
@@ -412,11 +437,14 @@ console.log(JSON.stringify({
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), {
-            "days": [f"2027-03-{day}" for day in range(12, 19)], "lengths": [56, 56],
-            "slots": [[0, 1, 2, ["甲"]], [1, 3.5, 7, ["甲", "b"]], [21, 1, 2, ["b"]], [48, 1, 2, ["甲"]]],
+            "days": [f"2027-03-{day}" for day in range(12, 19)], "lengths": [168, 168],
+            "slots": [[2, 1, 2, ["甲"]], [3, 2.5, 5, ["甲", "b"]], [5, 1, 2, ["甲"]],
+                      [63, 1, 2, ["b"]], [145, 1, 2, ["甲"]]],
             "totals": [10, 3], "reference": [27.4, 22.6, 16.4, 6.6],
             "everyMemberHasLightSlot": True,
             "fallback": ["2027-03-08", "2027-03-14", None], "empty": None,
+            "fallbackDays": [0, 0, 0, 0, 0, 0, None],
+            "rounding": [0.3, 0.3, 0.3, 0.2, 0.2, 0.2, 0.2],
             "quotaLevels": [1, 1, 2, 2, 3, 3, 4], "costLevels": [0, 1, 2, 2, 3, 3, 4],
         })
 

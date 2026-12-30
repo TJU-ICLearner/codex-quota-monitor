@@ -299,10 +299,12 @@ h3 { font-size: 15px; line-height: 1.4; }
 .cqm-preview .cqm-panel { padding: 12px; }
 .cqm-preview .cqm-preview-trend { margin-top: 10px; padding-block: 0 12px; }
 .cqm-preview .cqm-preview-trend:not([open]) { padding-bottom: 0; }
-.cqm-preview-trend .cqm-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 12px; margin-bottom: 9px; }
-.cqm-preview-trend .cqm-section-heading h2 { font-size: 16px; }
+.cqm-preview .cqm-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 12px; margin-bottom: 9px; }
+.cqm-preview .cqm-section-heading h2 { font-size: 16px; }
 .cqm-preview-trend .cqm-section-heading p, .cqm-preview-trend .cqm-footnote { font-size: 11.5px; }
 .cqm-preview-trend .cqm-labeled-key { display: flex; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.cqm-preview .cqm-activity .cqm-footnote { font-size: 11.5px; }
+.cqm-preview .cqm-activity-tabs .cqm-action { padding: 6px 11px; border-radius: 999px; }
 .cqm-preview-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
 .cqm-preview-kpi h4 { margin: 0; color: var(--cqm-muted); font-size: 12px; }
 .cqm-preview-kpi strong { display: block; margin-block: 4px; font-size: clamp(21px,3vw,30px); letter-spacing: -.04em; line-height: 1.2; }
@@ -395,6 +397,8 @@ h3 { font-size: 15px; line-height: 1.4; }
   .cqm-grid-4 .cqm-panel { padding: 9px; }
   .cqm-grid-4 h3 { font-size: 13px; }
   .cqm-grid-4 p { font-size: 12px; }
+  .cqm-preview { padding-inline: 8px; }
+  .cqm-preview .cqm-activity { padding: 7px; }
   .cqm-window-dots { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -484,6 +488,93 @@ h3 { font-size: 15px; line-height: 1.4; }
   .cqm-chart text { font-size: 9.5px; }
 }
 .cqm-footnote { font-size: 12px; color: var(--cqm-muted); margin-top: 7px; }
+
+.cqm-page {
+  --cqm-heat-0: rgba(15, 23, 42, 0.065);
+  --cqm-heat-1: #bbf7d0; --cqm-heat-2: #4ade80; --cqm-heat-3: #16a34a; --cqm-heat-4: #14532d;
+}
+@media (prefers-color-scheme: dark) {
+  .cqm-page:not([data-cqm-theme="light"]) {
+    --cqm-heat-0: rgba(255, 255, 255, 0.06);
+    --cqm-heat-1: #115e59; --cqm-heat-2: #b45309; --cqm-heat-3: #ea580c; --cqm-heat-4: #ef4444;
+  }
+}
+.cqm-page[data-cqm-theme="dark"] {
+  --cqm-heat-0: rgba(255, 255, 255, 0.06);
+  --cqm-heat-1: #115e59; --cqm-heat-2: #b45309; --cqm-heat-3: #ea580c; --cqm-heat-4: #ef4444;
+}
+.cqm-activity { margin-top: 12px; }
+.cqm-activity-tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--cqm-neutral); border-radius: 999px; }
+.cqm-activity-tabs .cqm-action { min-height: 28px; font-size: 12px; border-color: transparent; background: transparent; }
+.cqm-activity-tabs [aria-pressed="true"] {
+  background: var(--cqm-surface); color: var(--cqm-accent-ink); border-color: var(--cqm-line);
+}
+.cqm-activity-layout[data-view="wide"] {
+  display: grid; grid-template-columns: minmax(0, max-content) minmax(148px, 1fr); gap: 16px;
+  align-items: start;
+}
+.cqm-activity-stats { display: grid; gap: 6px; margin: 0; }
+.cqm-activity-stat { min-width: 0; background: var(--cqm-neutral); border-radius: 10px; padding: 7px 10px; }
+.cqm-activity-stat dt { color: var(--cqm-muted); font-size: 11px; }
+.cqm-activity-stat dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
+.cqm-activity-grids { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; }
+@media (min-width: 900px) {
+  [data-view="cards"] .cqm-activity-grids { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.cqm-activity-card { min-width: 0; border: 1px solid var(--cqm-line); border-radius: 12px; padding: 10px 11px; }
+.cqm-activity-card-header { display: flex; align-items: center; justify-content: space-between; gap: 5px 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.cqm-activity-card-header h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.cqm-activity-card-header .cqm-key { border-radius: 50%; }
+.cqm-activity-pills { display: flex; flex-wrap: wrap; gap: 4px; font-size: 10px; }
+.cqm-activity-pills > span { padding: 2px 6px; border-radius: 999px; background: var(--cqm-neutral); color: var(--cqm-muted); }
+.cqm-activity-pills > span:first-child { color: var(--cqm-ink); font-weight: 700; }
+.cqm-activity-scroll { overflow-x: auto; padding: 2px; margin: -2px; }
+.cqm-activity-grid {
+  display: grid; grid-template-columns: 44px repeat(24, minmax(8px, 15px)) 40px;
+  gap: 3px; align-items: center; width: fit-content; max-width: 100%;
+  font-variant-numeric: tabular-nums; font-size: 10px; line-height: 1.2;
+}
+.cqm-activity-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+[data-view="wide"] .cqm-activity-grid { grid-template-columns: 62px repeat(24, minmax(11px, 21px)) 46px; gap: 4px; }
+.cqm-activity-axis, .cqm-activity-day { color: var(--cqm-muted); font-weight: 650; }
+.cqm-activity-tick { text-align: center; font-size: 9px; }
+.cqm-activity-day { white-space: nowrap; font-size: 9px; letter-spacing: -.015em; }
+.cqm-activity-daily { text-align: end; font-weight: 700; }
+.cqm-activity-daily[data-idle="true"] { color: var(--cqm-muted); font-weight: 500; }
+.cqm-activity-cell, .cqm-activity-swatch { display: block; border: 0; }
+.cqm-activity-cell { aspect-ratio: 1 / 1; width: 100%; border-radius: 3.5px; padding: 0; cursor: pointer; transition: transform .12s; }
+.cqm-activity-cell:hover, .cqm-activity-cell:focus-visible { transform: scale(1.08); }
+.cqm-activity-cell:focus-visible { outline: 2px solid var(--cqm-accent-ink); outline-offset: 1px; }
+.cqm-activity-swatch { width: 12px; height: 12px; border-radius: 3px; }
+.cqm-activity [data-heat-level="0"] { background: var(--cqm-heat-0); }
+.cqm-activity [data-heat-level="1"] { background: var(--cqm-heat-1); }
+.cqm-activity [data-heat-level="2"] { background: var(--cqm-heat-2); }
+.cqm-activity [data-heat-level="3"] { background: var(--cqm-heat-3); }
+.cqm-activity [data-heat-level="4"] { background: var(--cqm-heat-4); }
+.cqm-activity-footer, .cqm-activity-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.cqm-activity-footer { justify-content: space-between; margin-top: 10px; color: var(--cqm-muted); font-size: 11px; }
+.cqm-activity-legend > span, .cqm-activity-intensity { display: inline-flex; align-items: center; gap: 5px; }
+.cqm-activity-tooltip {
+  position: fixed; z-index: 15; width: max-content; max-width: min(285px, calc(100% - 16px));
+  padding: 9px 12px; border: 1px solid var(--cqm-line); border-radius: 12px; pointer-events: none;
+  background: var(--cqm-surface); background: color-mix(in srgb, var(--cqm-surface) 92%, transparent);
+  backdrop-filter: blur(12px); box-shadow: 0 8px 26px rgba(12, 20, 38, .16);
+  font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.cqm-activity-tooltip header { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; }
+.cqm-activity-tooltip p { margin-top: 3px; }
+@media (max-width: 760px) {
+  .cqm-activity-layout[data-view="wide"] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cqm-activity-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .cqm-activity-card { padding: 7px; }
+  .cqm-activity-grid, [data-view="wide"] .cqm-activity-grid {
+    grid-template-columns: 33px repeat(24, minmax(8px, 1fr)) 34px; gap: 2px;
+    width: 100%; min-width: 309px;
+  }
+  .cqm-activity-day span { display: block; }
+}
 </style>
 </head>
 <body>
@@ -724,6 +815,30 @@ python3 codex_quota_monitor.py dashboard --member-limit 25 --sync-dir &quot;./qu
       <div id="timeline-legend" class="cqm-timeline-legend"></div>
       <p id="timeline-detail" class="cqm-footnote"></p>
       </details>
+      <section id="activity-heatmap-panel" class="cqm-panel cqm-activity" aria-labelledby="activity-heading">
+    <header class="cqm-section-heading">
+      <div>
+        <h2 id="activity-heading">本周活跃热力图（7 天 × 24 小时）</h2>
+        <p class="cqm-footnote">每格 1 小时 · 悬停或点击查看时段强度与并发成员</p>
+      </div>
+      <div id="activity-tabs" class="cqm-activity-tabs" role="group" aria-label="热力图展示方式" hidden>
+        <button type="button" class="cqm-action" data-activity-view="cards" aria-controls="activity-grids" aria-pressed="true">分成员卡片</button>
+        <button type="button" class="cqm-action" data-activity-view="all" aria-controls="activity-grids" aria-pressed="false">全员汇总</button>
+      </div>
+    </header>
+    <p id="activity-empty" class="cqm-empty" hidden>本周暂无分时活跃数据</p>
+    <div id="activity-content" hidden>
+      <div id="activity-layout" class="cqm-activity-layout">
+        <div id="activity-grids" class="cqm-activity-grids"></div>
+        <dl id="activity-stats" class="cqm-activity-stats" aria-live="polite" hidden></dl>
+      </div>
+      <div class="cqm-activity-footer">
+        <div id="activity-legend" class="cqm-activity-legend" aria-label="活动强度图例"></div>
+        <span>浅色：经典翠绿 · 深色：温感热力</span>
+      </div>
+    </div>
+    <div id="activity-tooltip" class="cqm-activity-tooltip" role="tooltip" hidden></div>
+  </section>
       <section class="cqm-panel cqm-preview-group"><h4>各成员周额度消耗监控（25% 警告红线）</h4>
         <div id="preview-members" class="cqm-preview-rows">
     <article class="cqm-preview-member" data-member-status="exceeded">
@@ -814,7 +929,7 @@ python3 codex_quota_monitor.py dashboard --member-limit 25 --sync-dir &quot;./qu
           <p class="cqm-preview-calibration">基于 6 段单机独跑窗口拟合，累计官方周额度增量为 14.0%。</p></section>
       </div>
       <details class="cqm-panel cqm-preview-drawer"><summary>模型消耗与缓存明细</summary><div class="cqm-scroll" tabindex="0" aria-label="模型消耗与缓存明细数据"><table class="cqm-preview-table"><thead><tr><th scope="col">模型</th><th scope="col">加权成本</th><th scope="col">占成本比</th><th scope="col">输入缓存命中率</th></tr></thead><tbody><tr><td>gpt-6.2-sol</td><td>$31.20</td><td>68.4%</td><td>76.0%</td></tr><tr><td>gpt-5.4</td><td>$12.85</td><td>28.2%</td><td>73.5%</td></tr><tr><td>custom-preview（回退价格）</td><td>$1.58</td><td>3.5%</td><td>80.0%</td></tr></tbody></table></div></details>
-      <details class="cqm-panel cqm-preview-drawer"><summary>7 天并发趋势数据</summary><div class="cqm-scroll" tabindex="0" aria-label="7 天并发趋势数据数据"><table class="cqm-preview-table"><thead><tr><th scope="col">时段</th><th scope="col">等价加权成本</th><th scope="col">官方周额度</th></tr></thead><tbody><tr><td>周窗口第 2 小时</td><td>$1.13</td><td>2.0%</td></tr><tr><td>周窗口第 10 小时</td><td>$3.13</td><td>7.0%</td></tr><tr><td>周窗口第 16 小时</td><td>$3.25</td><td>12.0%</td></tr><tr><td>周窗口第 25 小时</td><td>$4.38</td><td>19.0%</td></tr><tr><td>周窗口第 34 小时</td><td>$3.13</td><td>25.0%</td></tr><tr><td>周窗口第 40 小时</td><td>$2.38</td><td>29.0%</td></tr><tr><td>周窗口第 51 小时</td><td>$6.75</td><td>41.0%</td></tr><tr><td>周窗口第 63 小时</td><td>$4.00</td><td>48.0%</td></tr><tr><td>周窗口第 76 小时</td><td>$3.38</td><td>54.0%</td></tr><tr><td>周窗口第 84 小时</td><td>$5.50</td><td>64.0%</td></tr><tr><td>周窗口第 91 小时</td><td>$5.63</td><td>73.0%</td></tr><tr><td>周窗口第 103 小时</td><td>$3.00</td><td>77.0%</td></tr><tr><td>周窗口第 108 小时</td><td>$0.00</td><td>78.0%</td></tr></tbody></table></div></details>
+      <details class="cqm-panel cqm-preview-drawer"><summary>7 天并发趋势数据</summary><div class="cqm-scroll" tabindex="0" aria-label="7 天并发趋势数据数据"><table class="cqm-preview-table"><thead><tr><th scope="col">时段</th><th scope="col">等价加权成本</th><th scope="col">官方周额度</th></tr></thead><tbody><tr><td>周窗口第 2 小时</td><td>$1.13</td><td>2.0%</td></tr><tr><td>周窗口第 6 小时</td><td>$0.25</td><td>4.5%</td></tr><tr><td>周窗口第 10 小时</td><td>$2.88</td><td>7.0%</td></tr><tr><td>周窗口第 16 小时</td><td>$3.00</td><td>12.0%</td></tr><tr><td>周窗口第 20 小时</td><td>$0.25</td><td>15.1%</td></tr><tr><td>周窗口第 25 小时</td><td>$4.38</td><td>19.0%</td></tr><tr><td>周窗口第 29 小时</td><td>$0.25</td><td>21.7%</td></tr><tr><td>周窗口第 34 小时</td><td>$2.88</td><td>25.0%</td></tr><tr><td>周窗口第 40 小时</td><td>$2.38</td><td>29.0%</td></tr><tr><td>周窗口第 51 小时</td><td>$6.75</td><td>41.0%</td></tr><tr><td>周窗口第 63 小时</td><td>$3.75</td><td>48.0%</td></tr><tr><td>周窗口第 67 小时</td><td>$0.25</td><td>49.8%</td></tr><tr><td>周窗口第 76 小时</td><td>$3.38</td><td>54.0%</td></tr><tr><td>周窗口第 84 小时</td><td>$5.50</td><td>64.0%</td></tr><tr><td>周窗口第 91 小时</td><td>$5.63</td><td>73.0%</td></tr><tr><td>周窗口第 103 小时</td><td>$3.00</td><td>77.0%</td></tr><tr><td>周窗口第 108 小时</td><td>$0.00</td><td>78.0%</td></tr></tbody></table></div></details>
     </div>
     </div>
   </section>
@@ -826,7 +941,7 @@ python3 codex_quota_monitor.py dashboard --member-limit 25 --sync-dir &quot;./qu
  </div>
 </main>
 
-<script type="application/json" id="cqm-data">{"simulator":[{"member_name":"林工-Win台式机","os":"Windows","weighted_cost_usd":17.125},{"member_name":"陈工-Win工作站","os":"Windows","weighted_cost_usd":14.125},{"member_name":"王工-Mac主力","os":"Darwin","weighted_cost_usd":10.25},{"member_name":"周工-Win笔记本","os":"Windows","weighted_cost_usd":4.125}],"previewTrend":{"account":{"member_limit_percent":25.0},"window":{"start_epoch":1798502400},"calibration":{"usd_per_percent":0.625},"devices":[{"id":"lin-win-desktop","member_name":"林工-Win台式机","display_name":"林工-Win台式机","quota_points_used":27.4,"window_aligned":true},{"id":"chen-win-workstation","member_name":"陈工-Win工作站","display_name":"陈工-Win工作站","quota_points_used":22.6,"window_aligned":true},{"id":"wang-mac-main","member_name":"王工-Mac主力","display_name":"王工-Mac主力","quota_points_used":16.4,"window_aligned":true},{"id":"zhou-win-laptop","member_name":"周工-Win笔记本","display_name":"周工-Win笔记本","quota_points_used":6.6,"window_aligned":true}],"timeline":[{"bucket_epoch":1798509600,"bucket_iso":"2026-12-29T02:00:00Z","total_cost_usd":1.125,"secondary_used_percent":2,"by_device":{"lin-win-desktop":1.125}},{"bucket_epoch":1798538400,"bucket_iso":"2026-12-29T10:00:00Z","total_cost_usd":3.125,"secondary_used_percent":7,"by_device":{"lin-win-desktop":1.0,"chen-win-workstation":2.125}},{"bucket_epoch":1798560000,"bucket_iso":"2026-12-29T16:00:00Z","total_cost_usd":3.25,"secondary_used_percent":12,"by_device":{"lin-win-desktop":2.0,"wang-mac-main":1.25}},{"bucket_epoch":1798592400,"bucket_iso":"2026-12-30T01:00:00Z","total_cost_usd":4.375,"secondary_used_percent":19,"by_device":{"lin-win-desktop":2.125,"chen-win-workstation":2.25}},{"bucket_epoch":1798624800,"bucket_iso":"2026-12-30T10:00:00Z","total_cost_usd":3.125,"secondary_used_percent":25,"by_device":{"chen-win-workstation":1.125,"wang-mac-main":1.5,"zhou-win-laptop":0.5}},{"bucket_epoch":1798646400,"bucket_iso":"2026-12-30T16:00:00Z","total_cost_usd":2.375,"secondary_used_percent":29,"by_device":{"lin-win-desktop":1.375,"zhou-win-laptop":1.0}},{"bucket_epoch":1798686000,"bucket_iso":"2026-12-31T03:00:00Z","total_cost_usd":6.75,"secondary_used_percent":41,"by_device":{"lin-win-desktop":2.5,"chen-win-workstation":2.5,"wang-mac-main":1.75}},{"bucket_epoch":1798729200,"bucket_iso":"2026-12-31T15:00:00Z","total_cost_usd":4.0,"secondary_used_percent":48,"by_device":{"lin-win-desktop":1.875,"chen-win-workstation":1.5,"zhou-win-laptop":0.625}},{"bucket_epoch":1798776000,"bucket_iso":"2027-01-01T04:00:00Z","total_cost_usd":3.375,"secondary_used_percent":54,"by_device":{"lin-win-desktop":1.0,"wang-mac-main":2.375}},{"bucket_epoch":1798804800,"bucket_iso":"2027-01-01T12:00:00Z","total_cost_usd":5.5,"secondary_used_percent":64,"by_device":{"lin-win-desktop":1.5,"chen-win-workstation":1.125,"wang-mac-main":1.875,"zhou-win-laptop":1.0}},{"bucket_epoch":1798830000,"bucket_iso":"2027-01-01T19:00:00Z","total_cost_usd":5.625,"secondary_used_percent":73,"by_device":{"lin-win-desktop":1.625,"chen-win-workstation":2.5,"wang-mac-main":1.5}},{"bucket_epoch":1798873200,"bucket_iso":"2027-01-02T07:00:00Z","total_cost_usd":3,"secondary_used_percent":77,"by_device":{"lin-win-desktop":1.0,"chen-win-workstation":1.0,"zhou-win-laptop":1.0}},{"bucket_epoch":1798891200,"bucket_iso":"2027-01-02T12:00:00Z","total_cost_usd":0,"secondary_used_percent":78,"by_device":{}}]}}</script>
+<script type="application/json" id="cqm-data">{"simulator":[{"member_name":"林工-Win台式机","os":"Windows","weighted_cost_usd":17.125},{"member_name":"陈工-Win工作站","os":"Windows","weighted_cost_usd":14.125},{"member_name":"王工-Mac主力","os":"Darwin","weighted_cost_usd":10.25},{"member_name":"周工-Win笔记本","os":"Windows","weighted_cost_usd":4.125}],"previewTrend":{"account":{"member_limit_percent":25.0},"window":{"start_epoch":1798502400,"end_epoch":1799107200},"calibration":{"usd_per_percent":0.625},"devices":[{"id":"lin-win-desktop","member_name":"林工-Win台式机","display_name":"林工-Win台式机","quota_points_used":27.4,"window_aligned":true},{"id":"chen-win-workstation","member_name":"陈工-Win工作站","display_name":"陈工-Win工作站","quota_points_used":22.6,"window_aligned":true},{"id":"wang-mac-main","member_name":"王工-Mac主力","display_name":"王工-Mac主力","quota_points_used":16.4,"window_aligned":true},{"id":"zhou-win-laptop","member_name":"周工-Win笔记本","display_name":"周工-Win笔记本","quota_points_used":6.6,"window_aligned":true}],"timeline":[{"bucket_epoch":1798509600,"bucket_iso":"2026-12-29T02:00:00Z","total_cost_usd":1.125,"secondary_used_percent":2,"by_device":{"lin-win-desktop":1.125}},{"bucket_epoch":1798524000,"bucket_iso":"2026-12-29T06:00:00Z","total_cost_usd":0.25,"secondary_used_percent":4.5,"by_device":{"lin-win-desktop":0.25}},{"bucket_epoch":1798538400,"bucket_iso":"2026-12-29T10:00:00Z","total_cost_usd":2.875,"secondary_used_percent":7,"by_device":{"lin-win-desktop":0.75,"chen-win-workstation":2.125}},{"bucket_epoch":1798560000,"bucket_iso":"2026-12-29T16:00:00Z","total_cost_usd":3.0,"secondary_used_percent":12,"by_device":{"lin-win-desktop":2.0,"wang-mac-main":1.0}},{"bucket_epoch":1798574400,"bucket_iso":"2026-12-29T20:00:00Z","total_cost_usd":0.25,"secondary_used_percent":15.1,"by_device":{"wang-mac-main":0.25}},{"bucket_epoch":1798592400,"bucket_iso":"2026-12-30T01:00:00Z","total_cost_usd":4.375,"secondary_used_percent":19,"by_device":{"lin-win-desktop":2.125,"chen-win-workstation":2.25}},{"bucket_epoch":1798606800,"bucket_iso":"2026-12-30T05:00:00Z","total_cost_usd":0.25,"secondary_used_percent":21.7,"by_device":{"chen-win-workstation":0.25}},{"bucket_epoch":1798624800,"bucket_iso":"2026-12-30T10:00:00Z","total_cost_usd":2.875,"secondary_used_percent":25,"by_device":{"chen-win-workstation":0.875,"wang-mac-main":1.5,"zhou-win-laptop":0.5}},{"bucket_epoch":1798646400,"bucket_iso":"2026-12-30T16:00:00Z","total_cost_usd":2.375,"secondary_used_percent":29,"by_device":{"lin-win-desktop":1.375,"zhou-win-laptop":1.0}},{"bucket_epoch":1798686000,"bucket_iso":"2026-12-31T03:00:00Z","total_cost_usd":6.75,"secondary_used_percent":41,"by_device":{"lin-win-desktop":2.5,"chen-win-workstation":2.5,"wang-mac-main":1.75}},{"bucket_epoch":1798729200,"bucket_iso":"2026-12-31T15:00:00Z","total_cost_usd":3.75,"secondary_used_percent":48,"by_device":{"lin-win-desktop":1.875,"chen-win-workstation":1.5,"zhou-win-laptop":0.375}},{"bucket_epoch":1798743600,"bucket_iso":"2026-12-31T19:00:00Z","total_cost_usd":0.25,"secondary_used_percent":49.8,"by_device":{"zhou-win-laptop":0.25}},{"bucket_epoch":1798776000,"bucket_iso":"2027-01-01T04:00:00Z","total_cost_usd":3.375,"secondary_used_percent":54,"by_device":{"lin-win-desktop":1.0,"wang-mac-main":2.375}},{"bucket_epoch":1798804800,"bucket_iso":"2027-01-01T12:00:00Z","total_cost_usd":5.5,"secondary_used_percent":64,"by_device":{"lin-win-desktop":1.5,"chen-win-workstation":1.125,"wang-mac-main":1.875,"zhou-win-laptop":1.0}},{"bucket_epoch":1798830000,"bucket_iso":"2027-01-01T19:00:00Z","total_cost_usd":5.625,"secondary_used_percent":73,"by_device":{"lin-win-desktop":1.625,"chen-win-workstation":2.5,"wang-mac-main":1.5}},{"bucket_epoch":1798873200,"bucket_iso":"2027-01-02T07:00:00Z","total_cost_usd":3,"secondary_used_percent":77,"by_device":{"lin-win-desktop":1.0,"chen-win-workstation":1.0,"zhou-win-laptop":1.0}},{"bucket_epoch":1798891200,"bucket_iso":"2027-01-02T12:00:00Z","total_cost_usd":0,"secondary_used_percent":78,"by_device":{}}]}}</script>
 <script>
 (() => {
 'use strict';
@@ -1509,7 +1624,307 @@ const trendResize = new ResizeObserver(() => {
 trendResize.observe(get("timeline"));
 
 
+
+const activityLevels = ["无使用", "轻度", "中度", "较重", "重度"];
+const activityWeekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const activityHours = Array.from({length: 24}, (_, hour) => String(hour).padStart(2, "0"));
+const activityTicks = [0, 4, 8, 12, 16, 20, 23];
+const activityDayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+  .map((part) => String(part).padStart(2, "0")).join("-");
+let activitySelection = "cards";
+
+function heatLevel(quotaPoints, costUsd) {
+  if (costUsd <= 0) return 0;
+  const value = quotaPoints ?? costUsd;
+  const thresholds = quotaPoints === null ? [0.30, 0.90, 1.80] : [0.5, 1.5, 3.0];
+  return 1 + thresholds.filter((threshold) => value >= threshold).length;
+}
+
+function buildActivityData(summary) {
+  const window = summary.window || {};
+  const from = stamp(window.start_epoch, window.start_iso)?.valueOf();
+  const to = stamp(window.end_epoch, window.end_iso)?.valueOf();
+  const buckets = records(summary.timeline).map((bucket) => ({
+    time: stamp(bucket.bucket_epoch, bucket.bucket_iso)?.valueOf(), costs: bucket.by_device || {},
+  })).filter(({time}) => Number.isFinite(time)
+    && (!Number.isFinite(from) || time + 3600000 > from)
+    && (!Number.isFinite(to) || time < to));
+  if (!buckets.length) return null;
+
+  const latest = buckets.reduce((time, bucket) => Math.max(time, bucket.time), -Infinity);
+  const anchor = new Date(Number.isFinite(from) ? from : latest);
+  anchor.setHours(12, 0, 0, 0);
+  if (!Number.isFinite(from)) anchor.setDate(anchor.getDate() - 6);
+  const days = Array.from({length: 7}, (_, index) => {
+    const date = new Date(anchor);
+    date.setDate(anchor.getDate() + index);
+    const key = activityDayKey(date);
+    return {key, short: key.slice(5).replace("-", "/"), weekday: activityWeekdays[date.getDay()]};
+  });
+  const dayIndexes = new Map(days.map((day, index) => [day.key, index]));
+  for (const bucket of buckets) {
+    const date = new Date(bucket.time);
+    const key = activityDayKey(date);
+    // An hourly bucket can straddle the start, or fall on a partial eighth local date.
+    const day = dayIndexes.get(key) ?? (key < days[0].key ? 0 : 6);
+    bucket.index = day * 24 + date.getHours();
+  }
+
+  const coefficient = number(summary.calibration?.usd_per_percent);
+  const combined = Array.from({length: 168}, () => ({costUsd: 0, quotaPoints: 0, activeMembers: []}));
+  const members = records(summary.devices).filter((member) => member.id != null || member.device_id != null)
+    .map((member, index) => {
+      const name = memberName({...member, id: member.id ?? member.device_id});
+      const ids = [...new Set([member.id, member.device_id].filter((id) => id != null).map(String))];
+      const costs = Array(168).fill(0);
+      for (const bucket of buckets) {
+        // An alias identifies the same device. Count a cost once when both IDs are present.
+        const cost = ids.map((id) => number(bucket.costs[id])).find((value) => value > 0);
+        costs[bucket.index] += cost ?? 0;
+      }
+      const total = costs.reduce((sum, cost) => sum + cost, 0);
+      const quota = number(member.quota_points_used);
+      const scale = total > 0 && quota !== null ? Math.max(0, quota) / total : coefficient > 0 ? 1 / coefficient : null;
+      const cells = costs.map((costUsd, index) => {
+        const quotaPoints = costUsd === 0 ? 0 : scale === null ? null : costUsd * scale;
+        const activeMembers = costUsd > 0 ? [name] : [];
+        const cell = combined[index];
+        cell.costUsd += costUsd;
+        cell.quotaPoints = cell.quotaPoints === null || quotaPoints === null ? null : cell.quotaPoints + quotaPoints;
+        cell.activeMembers.push(...activeMembers);
+        return {costUsd, quotaPoints, activeMembers};
+      });
+      return {name, color: deviceColor(index), quota, cells};
+    });
+  members.sort((a, b) => (b.quota ?? -1) - (a.quota ?? -1));
+  return members.length ? {days, members, all: {name: "全员汇总", cells: combined}} : null;
+}
+
+function activitySwatch(level) {
+  const swatch = element("i", null, "cqm-activity-swatch");
+  swatch.dataset.heatLevel = level;
+  swatch.setAttribute("aria-hidden", "true");
+  return swatch;
+}
+
+function activitySlot(day, slot) {
+  const hour = activityHours[slot];
+  return day.short + "（" + day.weekday + "）" + hour + ":00–" + hour + ":59";
+}
+
+function activityAmounts(cell) {
+  return "折合周额度 " + (cell.quotaPoints === null ? "待校准" : "+" + cell.quotaPoints.toFixed(2) + "%")
+    + " · 等价成本 " + money(cell.costUsd);
+}
+
+function showActivityTooltip(button, title, level, cell, combined) {
+  const tooltip = get("activity-tooltip");
+  const intensity = element("span", activityLevels[level], "cqm-activity-intensity");
+  intensity.prepend(activitySwatch(level));
+  const heading = element("header");
+  heading.append(element("strong", title), intensity);
+  tooltip.replaceChildren(heading, element("p", activityAmounts(cell)));
+  if (combined && cell.activeMembers.length) {
+    const label = cell.activeMembers.length > 1 ? "并发成员：" : "活跃成员：";
+    tooltip.append(element("p", label + cell.activeMembers.join("、"), "cqm-muted"));
+  }
+  tooltip.hidden = false;
+  const bounds = button.getBoundingClientRect();
+  const left = Math.min(innerWidth - tooltip.offsetWidth - 8, bounds.left + (bounds.width - tooltip.offsetWidth) / 2);
+  const above = bounds.top - tooltip.offsetHeight - 7;
+  const top = above >= 8 ? above : Math.min(bounds.bottom + 7, innerHeight - tooltip.offsetHeight - 8);
+  tooltip.style.left = Math.max(8, left) + "px";
+  tooltip.style.top = Math.max(8, top) + "px";
+}
+
+function activityDailyTotals(cells) {
+  const totals = Array.from({length: 7}, (_, day) => {
+    const hours = cells.slice(day * 24, (day + 1) * 24);
+    return hours.some((cell) => cell.quotaPoints === null) ? null
+      : hours.reduce((sum, cell) => sum + cell.quotaPoints, 0);
+  });
+  if (totals.includes(null)) return totals;
+  // Keep the displayed daily tenths additive with the displayed weekly total.
+  const tenths = totals.map((value) => Math.floor(value * 10));
+  const rounded = Math.round(totals.reduce((sum, value) => sum + value, 0) * 10);
+  const remaining = rounded - tenths.reduce((sum, value) => sum + value, 0);
+  const ranked = totals.map((value, day) => ({day, fraction: value * 10 - tenths[day]}))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (const {day} of ranked.slice(0, remaining)) tenths[day]++;
+  return tenths.map((value) => value / 10);
+}
+
+function renderActivityGrid(days, item, {cards, combined}) {
+  const card = element("article", null, "cqm-activity-card");
+  if (!combined) {
+    const header = element("header", null, "cqm-activity-card-header");
+    const name = element("h3", item.name);
+    name.prepend(key(item.color));
+    header.append(name);
+    if (cards) {
+      const {activeDays, heavyHours} = activityStats(days, item.cells);
+      const pills = element("div", null, "cqm-activity-pills");
+      pills.append(element("span", percent(item.quota)), element("span", "活跃 " + activeDays + "/7 天"),
+        element("span", "重度 " + heavyHours + "h"));
+      header.append(pills);
+    }
+    card.append(header);
+  }
+  const table = element("div", null, "cqm-activity-grid");
+  table.setAttribute("role", "table");
+  table.setAttribute("aria-label", item.name + " 7 天活跃热力图");
+  table.setAttribute("aria-colcount", "26");
+  const makeRow = () => {
+    const row = element("div", null, "cqm-activity-row");
+    row.setAttribute("role", "row");
+    table.append(row);
+    return row;
+  };
+  const axis = makeRow();
+  const axisCell = (text, column, className) => {
+    const cell = element("span", text, className);
+    cell.style.gridColumn = column;
+    cell.setAttribute("role", "columnheader");
+    cell.setAttribute("aria-colindex", column);
+    axis.append(cell);
+  };
+  axisCell("星期", 1, "cqm-activity-axis");
+  for (const hour of activityTicks) axisCell(activityHours[hour], hour + 2, "cqm-activity-axis cqm-activity-tick");
+  axisCell("日计", 26, "cqm-activity-axis cqm-activity-daily");
+  const buttons = [];
+  const dailyTotals = activityDailyTotals(item.cells);
+  const hide = () => { get("activity-tooltip").hidden = true; };
+  let currentButton;
+  days.forEach((day, dayIndex) => {
+    const row = makeRow();
+    const header = element("div", day.weekday + " ", "cqm-activity-day");
+    header.setAttribute("role", "rowheader");
+    header.append(element("span", day.short));
+    row.append(header);
+    const first = dayIndex * 24;
+    const cells = item.cells.slice(first, first + 24);
+    cells.forEach((cell, slot) => {
+      const level = heatLevel(cell.quotaPoints, cell.costUsd);
+      const title = activitySlot(day, slot);
+      const button = element("button", null, "cqm-activity-cell");
+      button.type = "button";
+      button.dataset.heatLevel = level;
+      button.tabIndex = buttons.length ? -1 : 0;
+      currentButton ??= button;
+      button.setAttribute("aria-label", title + "，" + activityLevels[level] + "，" + activityAmounts(cell));
+      const show = () => showActivityTooltip(button, title, level, cell, combined);
+      button.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") show(); });
+      button.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hide(); });
+      button.addEventListener("focus", () => {
+        currentButton.tabIndex = -1;
+        currentButton = button;
+        button.tabIndex = 0;
+        show();
+      });
+      button.addEventListener("blur", hide);
+      button.addEventListener("click", show);
+      button.addEventListener("keydown", (event) => {
+        const delta = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -24, ArrowDown: 24}[event.key];
+        if (event.key === "Escape") hide();
+        if (delta === undefined) return;
+        event.preventDefault();
+        if ((delta === -1 && slot === 0) || (delta === 1 && slot === 23)) return;
+        buttons[first + slot + delta]?.focus();
+      });
+      const tile = element("div");
+      tile.setAttribute("role", "cell");
+      tile.append(button);
+      row.append(tile);
+      buttons.push(button);
+    });
+    const daily = element("div", percent(dailyTotals[dayIndex]), "cqm-activity-daily");
+    daily.setAttribute("role", "cell");
+    daily.dataset.idle = String(cells.every((cell) => cell.costUsd === 0));
+    row.append(daily);
+  });
+  const scroll = element("div", null, "cqm-activity-scroll");
+  scroll.append(table);
+  scroll.addEventListener("scroll", hide, {passive: true});
+  card.append(scroll);
+  return card;
+}
+
+function activityStats(days, cells) {
+  const active = cells.filter((cell) => cell.costUsd > 0);
+  const byCost = active.some((cell) => cell.quotaPoints === null);
+  const metric = (cell) => byCost ? cell.costUsd : cell.quotaPoints;
+  const peak = active.reduce((max, cell) => !max || metric(cell) > metric(max) ? cell : max, null);
+  const index = cells.indexOf(peak);
+  const activeDays = new Set(cells.flatMap((cell, i) => cell.costUsd > 0 ? [Math.floor(i / 24)] : [])).size;
+  return {activeDays, activeHours: active.length, heavyHours: active.filter((cell) => heatLevel(cell.quotaPoints, cell.costUsd) === 4).length,
+    peakText: peak ? days[Math.floor(index / 24)].weekday + " " + activityHours[index % 24] + ":00" : "—"};
+}
+
+function renderActivityStats(days, cells) {
+  const {activeDays, activeHours, heavyHours, peakText} = activityStats(days, cells);
+  const stats = [
+    ["活跃天数", activeDays + " / 7 天"],
+    ["活跃小时", activeHours + " / 168 h"],
+    ["重度时段", heavyHours + " h"],
+    ["峰值时段", peakText],
+  ];
+  get("activity-stats").replaceChildren(...stats.map(([label, value]) => {
+    const stat = element("div", null, "cqm-activity-stat cqm-number");
+    stat.append(element("dt", label), element("dd", value));
+    return stat;
+  }));
+}
+
+function renderActivity(summary) {
+  const data = buildActivityData(summary);
+  const host = get("activity-grids");
+  const tabs = get("activity-tabs");
+  const stats = get("activity-stats");
+  get("activity-content").hidden = !data;
+  get("activity-empty").hidden = Boolean(data);
+  get("activity-tooltip").hidden = true;
+  const multiple = data?.members.length > 1;
+  tabs.hidden = !multiple;
+  if (!data) {
+    host.replaceChildren();
+    return;
+  }
+  const {days, members, all} = data;
+  const legend = get("activity-legend");
+  if (!legend.childElementCount) {
+    activityLevels.forEach((name, level) => {
+      const label = element("span", name);
+      label.prepend(activitySwatch(level));
+      legend.append(label);
+    });
+  }
+  const show = (view) => {
+    if (multiple) activitySelection = view;
+    get("activity-tooltip").hidden = true;
+    for (const button of tabs.children) button.setAttribute("aria-pressed", String(button.dataset.activityView === view));
+    const cards = view === "cards";
+    const combined = view === "all";
+    get("activity-layout").dataset.view = cards ? "cards" : "wide";
+    stats.hidden = cards;
+    if (!cards) renderActivityStats(days, (combined ? all : members[0]).cells);
+    host.replaceChildren(...(combined ? [all] : members).map((item) => renderActivityGrid(days, item, {cards, combined})));
+  };
+  for (const button of tabs.children) button.onclick = () => show(button.dataset.activityView);
+  show(multiple ? activitySelection : "single");
+}
+
+function initActivityTooltip() {
+  const tooltip = get("activity-tooltip");
+  const dismiss = () => { tooltip.hidden = true; };
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest(".cqm-activity-cell")) dismiss();
+  });
+  addEventListener("resize", dismiss);
+  addEventListener("scroll", dismiss, {passive: true});
+}
 renderTimeline(current);
+initActivityTooltip();
+renderActivity(current);
 }
 
 })();

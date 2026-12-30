@@ -8,6 +8,9 @@ from math import isfinite
 from pathlib import Path
 
 from .dashboard import (
+    _DASHBOARD_ACTIVITY_BODY,
+    _DASHBOARD_ACTIVITY_CSS,
+    _DASHBOARD_ACTIVITY_JS,
     _DASHBOARD_BODY,
     _DASHBOARD_CSS,
     _DASHBOARD_JS,
@@ -237,10 +240,12 @@ _INTRO_CSS = """
 .cqm-preview .cqm-panel { padding: 12px; }
 .cqm-preview .cqm-preview-trend { margin-top: 10px; padding-block: 0 12px; }
 .cqm-preview .cqm-preview-trend:not([open]) { padding-bottom: 0; }
-.cqm-preview-trend .cqm-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 12px; margin-bottom: 9px; }
-.cqm-preview-trend .cqm-section-heading h2 { font-size: 16px; }
+.cqm-preview .cqm-section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 7px 12px; margin-bottom: 9px; }
+.cqm-preview .cqm-section-heading h2 { font-size: 16px; }
 .cqm-preview-trend .cqm-section-heading p, .cqm-preview-trend .cqm-footnote { font-size: 11.5px; }
 .cqm-preview-trend .cqm-labeled-key { display: flex; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.cqm-preview .cqm-activity .cqm-footnote { font-size: 11.5px; }
+.cqm-preview .cqm-activity-tabs .cqm-action { padding: 6px 11px; border-radius: 999px; }
 .cqm-preview-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
 .cqm-preview-kpi h4 { margin: 0; color: var(--cqm-muted); font-size: 12px; }
 .cqm-preview-kpi strong { display: block; margin-block: 4px; font-size: clamp(21px,3vw,30px); letter-spacing: -.04em; line-height: 1.2; }
@@ -333,6 +338,8 @@ _INTRO_CSS = """
   .cqm-grid-4 .cqm-panel { padding: 9px; }
   .cqm-grid-4 h3 { font-size: 13px; }
   .cqm-grid-4 p { font-size: 12px; }
+  .cqm-preview { padding-inline: 8px; }
+  .cqm-preview .cqm-activity { padding: 7px; }
   .cqm-window-dots { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1020,6 +1027,7 @@ def _preview_dashboard(summary: dict) -> str:
           <span class="cqm-badge cqm-meta-pill">{calibration_label}</span><p>占已用 {_percent(_number(account, "residual_share_of_used_percent"))}</p></section>
       </div>
       {_preview_trend_panel(limit).strip()}
+      {_DASHBOARD_ACTIVITY_BODY.strip()}
       <section class="cqm-panel cqm-preview-group"><h4>各成员周额度消耗监控（{limit:g}% 警告红线）</h4>
         <div id="preview-members" class="cqm-preview-rows">{"".join(member_cards) or "<p>暂无成员用量。</p>"}</div>
       </section>
@@ -1034,8 +1042,8 @@ def _preview_dashboard(summary: dict) -> str:
     """
 
 
-def _preview_trend_data(summary: dict) -> dict:
-    """Expose only the same numeric samples and display fields the preview uses."""
+def _preview_chart_data(summary: dict) -> dict:
+    """Expose only the display fields needed by the trend and heatmap."""
     timeline = []
     for bucket in summary.get("timeline") or []:
         sample = _project(bucket, "bucket_epoch bucket_iso total_cost_usd secondary_used_percent")
@@ -1044,7 +1052,7 @@ def _preview_trend_data(summary: dict) -> dict:
         timeline.append(sample)
     return {
         "account": _project(summary.get("account"), "member_limit_percent"),
-        "window": _project(summary.get("window"), "start_epoch"),
+        "window": _project(summary.get("window"), "start_epoch start_iso end_epoch end_iso"),
         "calibration": _project(summary.get("calibration"), "usd_per_percent"),
         "devices": [_project(device, "id device_id member_name display_name quota_points_used window_aligned")
                     for device in summary.get("devices") or []],
@@ -1054,7 +1062,7 @@ def _preview_trend_data(summary: dict) -> dict:
 
 def render_intro_html(sample_summary: dict | None = None) -> str:
     """Render the guide and its data-driven reference dashboard in one document."""
-    demo = build_demo_summary()
+    demo = build_demo_summary(spread_activity=True)
     summary = demo if sample_summary is None else sample_summary
     preview = _preview_dashboard(summary)
     preview = "\n".join(line.rstrip() for line in preview.strip().splitlines())
@@ -1067,12 +1075,16 @@ def render_intro_html(sample_summary: dict | None = None) -> str:
     )
     data = {
         "simulator": [_project(member, "member_name os weighted_cost_usd") for member in demo["devices"]],
-        "previewTrend": _preview_trend_data(summary),
+        "previewTrend": _preview_chart_data(summary),
     }
-    trend_js = "{\nconst current = data.previewTrend;\nconst limitOverride = null;\n" + _PREVIEW_TREND_JS
-    trend_js += "renderTimeline(current);\n}\n"
+    chart_js = (
+        "{\nconst current = data.previewTrend;\nconst limitOverride = null;\n"
+        + _PREVIEW_TREND_JS + _DASHBOARD_ACTIVITY_JS
+        + "renderTimeline(current);\ninitActivityTooltip();\nrenderActivity(current);\n}\n"
+    )
     return _html_document(
-        _TITLE, body, _INTRO_CSS + _PREVIEW_TREND_CSS, data, _INTRO_JS + trend_js, shared_js=_DASHBOARD_SHARED_JS,
+        _TITLE, body, _INTRO_CSS + _PREVIEW_TREND_CSS + _DASHBOARD_ACTIVITY_CSS,
+        data, _INTRO_JS + chart_js, shared_js=_DASHBOARD_SHARED_JS,
     )
 
 

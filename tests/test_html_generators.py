@@ -105,7 +105,7 @@ class HtmlGeneratorsTests(unittest.TestCase):
         self.assertTrue({"file", "weekly-bar", "member-rows", "device-rows", "model-bars", "timeline"} <= page.ids)
 
     def assertOfflineGuide(self, document):
-        self.assertLess(len(document.encode("utf-8")), 150_000)
+        self.assertLess(len(document.encode("utf-8")), 200_000)
         self.assertNotRegex(document, r"\bcqm-[0-9a-f]{6,}\b")
         self.assertNotIn("API_TOKEN", document)
         return self.assertStandalonePage(document)
@@ -529,6 +529,31 @@ console.log(JSON.stringify({
         self.assertEqual([row["quota_points_used"] for row in trend_data["devices"]], [27.4, 22.6, 16.4, 6.6])
         self.assertEqual(trend_data["account"]["member_limit_percent"], 25)
         self.assertEqual(trend_data["timeline"][-1]["secondary_used_percent"], 78)
+
+    def test_guide_reference_reuses_the_inline_hourly_dashboard_heatmap(self):
+        document = render_intro_html()
+        page = self.assertOfflineGuide(document)
+        self.assertFalse(any(tag == "iframe" or "srcdoc" in attrs for tag, attrs in page.tags))
+        heatmap = document.index('id="activity-heatmap-panel"')
+        self.assertLess(document.index('id="timeline-details"'), heatmap)
+        self.assertLess(heatmap, document.index('id="preview-members"'))
+        text = " ".join(page.visible_text)
+        for copy in ("7 天 × 24 小时", "分成员卡片", "全员汇总"):
+            self.assertIn(copy, text)
+        toggle = {attrs["data-activity-view"]: attrs["aria-pressed"] for tag, attrs in page.tags
+                  if tag == "button" and "data-activity-view" in attrs}
+        self.assertEqual(toggle, {"cards": "true", "all": "false"})
+        css = "".join(page.styles)
+        for rule in ("--cqm-heat-1: #bbf7d0", "--cqm-heat-3: #ea580c", "aspect-ratio: 1 / 1"):
+            self.assertIn(rule, css)
+        dashboard = Page(render_dashboard_html())
+        dashboard_js = dashboard.scripts[-1]
+        heatmap_js = dashboard_js[dashboard_js.index("const activityLevels"):dashboard_js.index("const svgNS")].rstrip()
+        self.assertIn(heatmap_js, page.scripts[-1])
+        self.assertIn("initActivityTooltip();\nrenderActivity(current);", page.scripts[-1])
+        preview = page.payload["previewTrend"]
+        self.assertEqual(preview["timeline"], dashboard.payload["summary"]["timeline"])
+        self.assertEqual(preview["window"]["end_epoch"], dashboard.payload["summary"]["window"]["end_epoch"])
 
     def test_guide_onboarding_sections_and_disclosure_controls(self):
         document = render_intro_html()

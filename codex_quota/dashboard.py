@@ -15,7 +15,7 @@ def _iso(epoch: int) -> str:
     return datetime.fromtimestamp(epoch, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def build_demo_summary() -> dict:
+def build_demo_summary(*, spread_activity: bool = False) -> dict:
     """Return a fresh example with calibrated attribution and concurrent usage."""
     start = 1798502400
     end = start + 7 * 24 * 3600
@@ -97,9 +97,21 @@ def build_demo_summary() -> dict:
     ]
     elapsed_hours = [2, 10, 16, 25, 34, 40, 51, 63, 76, 84, 91, 103, 108]
     quota_samples = [2, 7, 12, 19, 25, 29, 41, 48, 54, 64, 73, 77, 78]
+    costs_by_hour = {hour: list(costs) for hour, costs in zip(elapsed_hours, hourly_costs)}
+    official_by_hour = dict(zip(elapsed_hours, quota_samples))
+    if spread_activity:
+        # Split a little cost from each member into a quiet slot without changing weekly totals.
+        for source, target, member, cost_at_target, official_at_target in (
+            (10, 6, 0, .375, 4.5), (34, 29, 1, .375, 21.7),
+            (16, 20, 2, .375, 15.1), (63, 67, 3, .25, 49.8),
+        ):
+            costs_by_hour[source][member] -= cost_at_target
+            costs_by_hour[target] = [0] * len(devices)
+            costs_by_hour[target][member] = cost_at_target
+            official_by_hour[target] = official_at_target
     timeline = []
-    for index, (hour, official) in enumerate(zip(hourly_costs, quota_samples)):
-        epoch = start + elapsed_hours[index] * 3600
+    for elapsed, hour in sorted(costs_by_hour.items()):
+        epoch = start + elapsed * 3600
         timeline.append({
             "bucket_epoch": epoch,
             "bucket_iso": _iso(epoch),
@@ -107,7 +119,7 @@ def build_demo_summary() -> dict:
             "by_device": {
                 device["id"]: value for device, value in zip(devices, hour) if value
             },
-            "secondary_used_percent": official,
+            "secondary_used_percent": official_by_hour[elapsed],
         })
 
     return {
@@ -854,6 +866,102 @@ _DASHBOARD_LIVE_CSS = """
 """
 
 
+_DASHBOARD_ACTIVITY_CSS = """
+.cqm-page {
+  --cqm-heat-0: rgba(15, 23, 42, 0.065);
+  --cqm-heat-1: #bbf7d0; --cqm-heat-2: #4ade80; --cqm-heat-3: #16a34a; --cqm-heat-4: #14532d;
+}
+@media (prefers-color-scheme: dark) {
+  .cqm-page:not([data-cqm-theme="light"]) {
+    --cqm-heat-0: rgba(255, 255, 255, 0.06);
+    --cqm-heat-1: #115e59; --cqm-heat-2: #b45309; --cqm-heat-3: #ea580c; --cqm-heat-4: #ef4444;
+  }
+}
+.cqm-page[data-cqm-theme="dark"] {
+  --cqm-heat-0: rgba(255, 255, 255, 0.06);
+  --cqm-heat-1: #115e59; --cqm-heat-2: #b45309; --cqm-heat-3: #ea580c; --cqm-heat-4: #ef4444;
+}
+.cqm-activity { margin-top: 12px; }
+.cqm-activity-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.cqm-activity-tabs .cqm-action { min-height: 33px; font-size: 12px; overflow-wrap: anywhere; }
+.cqm-activity-tabs [aria-pressed="true"] {
+  background: var(--cqm-accent-bg); color: var(--cqm-accent-ink); border-color: transparent;
+}
+.cqm-activity-stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px;
+}
+.cqm-activity-stat { min-width: 0; background: var(--cqm-neutral); border-radius: 10px; padding: 8px 10px; }
+.cqm-activity-stat dt { color: var(--cqm-muted); font-size: 11px; }
+.cqm-activity-stat dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
+.cqm-activity-grids { display: grid; gap: 12px; }
+.cqm-activity-grids[data-compare="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cqm-activity-card { min-width: 0; border: 1px solid var(--cqm-line); border-radius: 12px; padding: 8px 10px; }
+.cqm-activity-card h3 { margin: 0 0 4px; padding-inline: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.cqm-activity-grid {
+  width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 5px 4px;
+  font-variant-numeric: tabular-nums; font-size: 11px; line-height: 1.25;
+}
+.cqm-activity-grid th { font-weight: 650; color: var(--cqm-muted); }
+.cqm-activity-grid :is(td, th) { padding: 0; text-align: center; border: 0; }
+.cqm-activity-grid tr > :first-child { text-align: start; width: 74px; }
+.cqm-activity-grid tr > :last-child { text-align: end; width: 53px; }
+.cqm-activity-day span { white-space: nowrap; }
+.cqm-activity-daily { font-weight: 700; }
+.cqm-activity-cell, .cqm-activity-swatch { display: block; border-radius: 5px; border: 0; }
+.cqm-activity-cell { width: 100%; height: 23px; padding: 0; cursor: pointer; transition: transform .12s; }
+.cqm-activity-cell:hover, .cqm-activity-cell:focus-visible { transform: scale(1.08); }
+.cqm-activity-cell:focus-visible { outline: 2px solid var(--cqm-accent-ink); outline-offset: 1px; }
+.cqm-activity-swatch { width: 12px; height: 12px; }
+.cqm-activity [data-heat-level="0"] { background: var(--cqm-heat-0); }
+.cqm-activity [data-heat-level="1"] { background: var(--cqm-heat-1); }
+.cqm-activity [data-heat-level="2"] { background: var(--cqm-heat-2); }
+.cqm-activity [data-heat-level="3"] { background: var(--cqm-heat-3); }
+.cqm-activity [data-heat-level="4"] { background: var(--cqm-heat-4); }
+.cqm-activity-footer, .cqm-activity-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.cqm-activity-footer { justify-content: space-between; margin-top: 10px; color: var(--cqm-muted); font-size: 11px; }
+.cqm-activity-legend > span, .cqm-activity-intensity { display: inline-flex; align-items: center; gap: 5px; }
+.cqm-activity-tooltip {
+  position: fixed; z-index: 15; width: max-content; max-width: min(285px, calc(100% - 16px));
+  padding: 9px 12px; border: 1px solid var(--cqm-line); border-radius: 12px; pointer-events: none;
+  background: var(--cqm-surface); background: color-mix(in srgb, var(--cqm-surface) 92%, transparent);
+  backdrop-filter: blur(12px); box-shadow: 0 8px 26px rgba(12, 20, 38, .16);
+  font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.cqm-activity-tooltip header { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; }
+.cqm-activity-tooltip p { margin-top: 3px; }
+@media (max-width: 680px) {
+  .cqm-activity-grids[data-compare="true"] { grid-template-columns: minmax(0, 1fr); }
+  .cqm-activity-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cqm-activity-card { padding: 5px; }
+  .cqm-activity-grid { border-spacing: 3px 4px; font-size: 10px; }
+  .cqm-activity-grid tr > :first-child { width: 46px; }
+  .cqm-activity-grid tr > :last-child { width: 36px; }
+  .cqm-activity-day span { display: block; }
+}
+"""
+
+
+_DASHBOARD_ACTIVITY_BODY = """
+  <section id="activity-heatmap-panel" class="cqm-panel cqm-activity" aria-labelledby="activity-heading">
+    <header class="cqm-section-heading">
+      <h2 id="activity-heading">本周活跃热力图（7 天 × 3 小时分段）</h2>
+      <p class="cqm-footnote">按浏览器本地日期和小时汇总。网页与手机 App 的用量不计入。</p>
+    </header>
+    <p id="activity-empty" class="cqm-empty" hidden>本周暂无分时活跃数据</p>
+    <div id="activity-content" hidden>
+      <div id="activity-tabs" class="cqm-activity-tabs" role="group" aria-label="切换热力图成员"></div>
+      <dl id="activity-stats" class="cqm-activity-stats" aria-live="polite"></dl>
+      <div id="activity-grids" class="cqm-activity-grids"></div>
+      <div class="cqm-activity-footer">
+        <div id="activity-legend" class="cqm-activity-legend" aria-label="活动强度图例"></div>
+        <span>浅色：经典翠绿 · 深色：温感热力</span>
+      </div>
+    </div>
+    <div id="activity-tooltip" class="cqm-activity-tooltip" role="tooltip" hidden></div>
+  </section>
+"""
+
+
 _DASHBOARD_BODY = """
 <main class="cqm-page" id="dashboard-page">
  <div class="cqm-shell">
@@ -1033,7 +1141,7 @@ def _primary_trend_body() -> str:
     )
     secondary = '    <details id="calibration-details" class="cqm-panel cqm-details">\n      <summary>校准诊断</summary>\n'
     body = _DASHBOARD_BODY[:start] + secondary + _DASHBOARD_BODY[diagnostics:].replace('      <h3>校准诊断</h3>\n', '', 1)
-    return body.replace('  <div class="cqm-sections">', trend + '  <div class="cqm-sections">', 1)
+    return body.replace('  <div class="cqm-sections">', trend + _DASHBOARD_ACTIVITY_BODY + '  <div class="cqm-sections">', 1)
 
 
 _DASHBOARD_JS = """
@@ -2210,12 +2318,264 @@ setInterval(updateCountdown, 1000 * 10);
 """
 
 
-# The guide uses the shared chart code in a disclosure; the live dashboard keeps it visible.
+_DASHBOARD_ACTIVITY_JS = """
+const activityLevels = ["无使用", "轻度", "中度", "较重", "重度"];
+const activityWeekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const activityHours = Array.from({length: 8}, (_, slot) => String(slot * 3).padStart(2, "0"));
+const activityDayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+  .map((part) => String(part).padStart(2, "0")).join("-");
+let activitySelection = "all";
+
+function heatLevel(quotaPoints, costUsd) {
+  if (costUsd <= 0) return 0;
+  const value = quotaPoints ?? costUsd;
+  const thresholds = quotaPoints === null ? [0.5, 1.5, 3] : [0.8, 2.2, 4.5];
+  return 1 + thresholds.filter((threshold) => value >= threshold).length;
+}
+
+function buildActivityData(summary) {
+  const window = summary.window || {};
+  const from = stamp(window.start_epoch, window.start_iso)?.valueOf();
+  const to = stamp(window.end_epoch, window.end_iso)?.valueOf();
+  const buckets = records(summary.timeline).map((bucket) => ({
+    time: stamp(bucket.bucket_epoch, bucket.bucket_iso)?.valueOf(), costs: bucket.by_device || {},
+  })).filter(({time}) => Number.isFinite(time)
+    && (!Number.isFinite(from) || time + 3600000 > from)
+    && (!Number.isFinite(to) || time < to));
+  if (!buckets.length) return null;
+
+  const latest = buckets.reduce((time, bucket) => Math.max(time, bucket.time), -Infinity);
+  const anchor = new Date(Number.isFinite(from) ? from : latest);
+  anchor.setHours(12, 0, 0, 0);
+  if (!Number.isFinite(from)) anchor.setDate(anchor.getDate() - 6);
+  const days = Array.from({length: 7}, (_, index) => {
+    const date = new Date(anchor);
+    date.setDate(anchor.getDate() + index);
+    const key = activityDayKey(date);
+    return {key, short: key.slice(5).replace("-", "/"), weekday: activityWeekdays[date.getDay()]};
+  });
+  const dayIndexes = new Map(days.map((day, index) => [day.key, index]));
+  for (const bucket of buckets) {
+    const date = new Date(bucket.time);
+    const key = activityDayKey(date);
+    // An hourly bucket can straddle the start, or fall on a partial eighth local date.
+    const day = dayIndexes.get(key) ?? (key < days[0].key ? 0 : 6);
+    bucket.index = day * 8 + Math.floor(date.getHours() / 3);
+  }
+
+  const coefficient = number(summary.calibration?.usd_per_percent);
+  const combined = Array.from({length: 56}, () => ({costUsd: 0, quotaPoints: 0, activeMembers: []}));
+  const members = records(summary.devices).filter((member) => member.id != null || member.device_id != null)
+    .map((member) => {
+      const key = "member:" + String(member.id ?? member.device_id);
+      const name = memberName({...member, id: member.id ?? member.device_id});
+      const ids = [...new Set([member.id, member.device_id].filter((id) => id != null).map(String))];
+      const costs = Array(56).fill(0);
+      for (const bucket of buckets) {
+        // An alias identifies the same device. Count a cost once when both IDs are present.
+        const cost = ids.map((id) => number(bucket.costs[id])).find((value) => value > 0);
+        costs[bucket.index] += cost ?? 0;
+      }
+      const total = costs.reduce((sum, cost) => sum + cost, 0);
+      const quota = number(member.quota_points_used);
+      const scale = total > 0 && quota !== null ? Math.max(0, quota) / total : coefficient > 0 ? 1 / coefficient : null;
+      const cells = costs.map((costUsd, index) => {
+        const quotaPoints = costUsd === 0 ? 0 : scale === null ? null : costUsd * scale;
+        const activeMembers = costUsd > 0 ? [name] : [];
+        const cell = combined[index];
+        cell.costUsd += costUsd;
+        cell.quotaPoints = cell.quotaPoints === null || quotaPoints === null ? null : cell.quotaPoints + quotaPoints;
+        cell.activeMembers.push(...activeMembers);
+        return {costUsd, quotaPoints, activeMembers};
+      });
+      return {key, name, cells};
+    });
+  return members.length ? {days, members, all: {key: "all", name: "全员汇总", cells: combined}} : null;
+}
+
+function activitySwatch(level) {
+  const swatch = element("i", null, "cqm-activity-swatch");
+  swatch.dataset.heatLevel = level;
+  swatch.setAttribute("aria-hidden", "true");
+  return swatch;
+}
+
+function activitySlot(day, slot) {
+  const end = activityHours[slot + 1] ?? "24";
+  return day.short + "（" + day.weekday + "）" + activityHours[slot] + ":00–" + end + ":00";
+}
+
+function activityAmounts(cell) {
+  return "折合周额度 " + (cell.quotaPoints === null ? "待校准" : "+" + cell.quotaPoints.toFixed(2) + "%")
+    + " · 等价成本 " + money(cell.costUsd);
+}
+
+function showActivityTooltip(button, title, level, cell, combined) {
+  const tooltip = get("activity-tooltip");
+  const intensity = element("span", activityLevels[level], "cqm-activity-intensity");
+  intensity.prepend(activitySwatch(level));
+  const heading = element("header");
+  heading.append(element("strong", title), intensity);
+  tooltip.replaceChildren(heading, element("p", activityAmounts(cell)));
+  if (combined && cell.activeMembers.length) {
+    const label = cell.activeMembers.length > 1 ? "并发成员：" : "活跃成员：";
+    tooltip.append(element("p", label + cell.activeMembers.join("、"), "cqm-muted"));
+  }
+  tooltip.hidden = false;
+  const bounds = button.getBoundingClientRect();
+  const left = Math.min(innerWidth - tooltip.offsetWidth - 8, bounds.left + (bounds.width - tooltip.offsetWidth) / 2);
+  const above = bounds.top - tooltip.offsetHeight - 7;
+  const top = above >= 8 ? above : Math.min(bounds.bottom + 7, innerHeight - tooltip.offsetHeight - 8);
+  tooltip.style.left = Math.max(8, left) + "px";
+  tooltip.style.top = Math.max(8, top) + "px";
+}
+
+function renderActivityGrid(days, item, compare) {
+  const card = element("div", null, "cqm-activity-card");
+  if (compare) card.append(element("h3", item.name));
+  const table = element("table", null, "cqm-activity-grid");
+  table.setAttribute("aria-label", item.name + " 7 天活跃热力图");
+  const headings = table.createTHead().insertRow();
+  for (const label of ["星期", ...activityHours.map((hour) => hour + "h"), "日计"]) {
+    const header = element("th", label);
+    header.scope = "col";
+    headings.append(header);
+  }
+  const body = table.createTBody();
+  const buttons = [];
+  const hide = () => { get("activity-tooltip").hidden = true; };
+  let currentButton;
+  days.forEach((day, dayIndex) => {
+    const row = body.insertRow();
+    const header = element("th", day.weekday + " ", "cqm-activity-day");
+    header.scope = "row";
+    header.append(element("span", day.short));
+    row.append(header);
+    const cells = item.cells.slice(dayIndex * 8, (dayIndex + 1) * 8);
+    cells.forEach((cell, slot) => {
+      const level = heatLevel(cell.quotaPoints, cell.costUsd);
+      const title = activitySlot(day, slot);
+      const button = element("button", null, "cqm-activity-cell");
+      button.type = "button";
+      button.dataset.heatLevel = level;
+      button.tabIndex = buttons.length ? -1 : 0;
+      currentButton ??= button;
+      button.setAttribute("aria-label", title + "，" + activityLevels[level] + "，" + activityAmounts(cell));
+      const show = () => showActivityTooltip(button, title, level, cell, item.key === "all");
+      button.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") show(); });
+      button.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") hide(); });
+      button.addEventListener("focus", () => {
+        currentButton.tabIndex = -1;
+        currentButton = button;
+        button.tabIndex = 0;
+        show();
+      });
+      button.addEventListener("blur", hide);
+      button.addEventListener("click", show);
+      button.addEventListener("keydown", (event) => {
+        const delta = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8}[event.key];
+        if (event.key === "Escape") hide();
+        if (delta === undefined) return;
+        event.preventDefault();
+        buttons[dayIndex * 8 + slot + delta]?.focus();
+      });
+      row.insertCell().append(button);
+      buttons.push(button);
+    });
+    const total = cells.some((cell) => cell.quotaPoints === null) ? null
+      : cells.reduce((sum, cell) => sum + cell.quotaPoints, 0);
+    row.insertCell().append(element("strong", percent(total), "cqm-activity-daily"));
+  });
+  card.append(table);
+  return card;
+}
+
+function renderActivityStats(days, cells) {
+  const active = cells.filter((cell) => cell.costUsd > 0);
+  const byCost = active.some((cell) => cell.quotaPoints === null);
+  const metric = (cell) => byCost ? cell.costUsd : cell.quotaPoints;
+  const peak = active.reduce((max, cell) => !max || metric(cell) > metric(max) ? cell : max, null);
+  const index = cells.indexOf(peak);
+  const peakText = peak ? days[Math.floor(index / 8)].weekday + " " + activityHours[index % 8]
+    + ":00（+" + (byCost ? money(peak.costUsd) : percent(peak.quotaPoints)) + "）" : "—";
+  const stats = [
+    ["活跃天数", new Set(cells.map((cell, i) => cell.costUsd > 0 ? Math.floor(i / 8) : -1).filter((day) => day >= 0)).size + " / 7 天"],
+    ["活跃时段", active.length + " / 56 格"],
+    ["重度时段", active.filter((cell) => heatLevel(cell.quotaPoints, cell.costUsd) === 4).length + " 格"],
+    ["峰值时段", peakText],
+  ];
+  get("activity-stats").replaceChildren(...stats.map(([label, value]) => {
+    const stat = element("div", null, "cqm-activity-stat cqm-number");
+    stat.append(element("dt", label), element("dd", value));
+    return stat;
+  }));
+}
+
+function renderActivity(summary) {
+  const data = buildActivityData(summary);
+  const host = get("activity-grids");
+  const tabs = get("activity-tabs");
+  get("activity-content").hidden = !data;
+  get("activity-empty").hidden = Boolean(data);
+  get("activity-tooltip").hidden = true;
+  tabs.replaceChildren();
+  host.replaceChildren();
+  if (!data) return;
+  const {days, members, all} = data;
+  const choices = members.length === 1 ? members : [all, ...members, {key: "compare", name: "全员并排对比"}];
+  const selected = choices.find((item) => item.key === activitySelection) ?? choices[0];
+  const legend = get("activity-legend");
+  if (!legend.childElementCount) {
+    activityLevels.forEach((name, level) => {
+      const label = element("span", name);
+      label.prepend(activitySwatch(level));
+      legend.append(label);
+    });
+  }
+  const show = (item) => {
+    if (choices.length > 1) activitySelection = item.key;
+    get("activity-tooltip").hidden = true;
+    for (const button of tabs.children) button.setAttribute("aria-pressed", String(button.dataset.activityView === item.key));
+    const compare = item.key === "compare";
+    host.dataset.compare = String(compare);
+    renderActivityStats(days, compare ? all.cells : item.cells);
+    host.replaceChildren(...(compare ? members : [item]).map((member) => renderActivityGrid(days, member, compare)));
+  };
+  if (choices.length > 1) {
+    for (const item of choices) {
+      const button = element("button", item.name, "cqm-action");
+      button.type = "button";
+      button.dataset.activityView = item.key;
+      button.setAttribute("aria-controls", "activity-grids");
+      button.addEventListener("click", () => show(item));
+      tabs.append(button);
+    }
+  }
+  tabs.hidden = choices.length === 1;
+  show(selected);
+}
+
+function initActivityTooltip() {
+  const tooltip = get("activity-tooltip");
+  const dismiss = () => { tooltip.hidden = true; };
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest(".cqm-activity-cell")) dismiss();
+  });
+  addEventListener("resize", dismiss);
+  addEventListener("scroll", dismiss, {passive: true});
+}
+"""
+
+
+# Keep the guide's original trend fragment and add the heatmap only to the dashboard.
 _PRIMARY_DASHBOARD_JS = (
-    _DASHBOARD_JS.replace('  if (!get("timeline-details").open) return;\n', "", 1)
+    _DASHBOARD_ACTIVITY_JS + _DASHBOARD_JS.replace('  if (!get("timeline-details").open) return;\n', "", 1)
     .replace('get("timeline-details").addEventListener("toggle", () => renderTimeline(current));\n', "", 1)
     .replace('get("timeline-details").open && get("timeline").clientWidth !== timelineWidth',
              'get("timeline").clientWidth !== timelineWidth', 1)
+    .replace('  renderTimeline(summary);\n  updateCountdown();',
+             '  renderTimeline(summary);\n  renderActivity(summary);\n  updateCountdown();', 1)
+    .replace('syncThemeControl();\n\nrender(current,', 'syncThemeControl();\ninitActivityTooltip();\n\nrender(current,', 1)
 )
 
 
@@ -2268,10 +2628,11 @@ def render_dashboard_html(
     """Render an offline dashboard, with optional live API refresh."""
     auto_refresh = summary is None and bool(api_url)
     if summary is None:
-        summary = {"account": {}, "devices": []} if auto_refresh else build_demo_summary()
+        summary = {"account": {}, "devices": []} if auto_refresh else build_demo_summary(spread_activity=True)
     data = {"summary": summary, "api_url": api_url, "auto_refresh": auto_refresh}
     return _html_document(
-        title, _primary_trend_body().replace("__TITLE__", escape(title)), _DASHBOARD_CSS + _DASHBOARD_LIVE_CSS,
+        title, _primary_trend_body().replace("__TITLE__", escape(title)),
+        _DASHBOARD_CSS + _DASHBOARD_LIVE_CSS + _DASHBOARD_ACTIVITY_CSS,
         data, _PRIMARY_DASHBOARD_JS,
         shared_js=_DASHBOARD_SHARED_JS,
     )

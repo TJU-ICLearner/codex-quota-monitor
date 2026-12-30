@@ -101,7 +101,7 @@ class HtmlGeneratorsTests(unittest.TestCase):
     def test_dashboard_is_an_offline_orca_compatible_html5_page(self):
         page = self.assertStandalonePage(render_dashboard_html())
         self.assertIsNone(page.payload["api_url"])
-        self.assertEqual(page.payload["summary"], build_demo_summary())
+        self.assertEqual(page.payload["summary"], build_demo_summary(spread_activity=True))
         self.assertTrue({"file", "weekly-bar", "member-rows", "device-rows", "model-bars", "timeline"} <= page.ids)
 
     def assertOfflineGuide(self, document):
@@ -256,7 +256,7 @@ class HtmlGeneratorsTests(unittest.TestCase):
     def test_dashboard_studio_layout_and_offline_controls(self):
         document = render_dashboard_html()
         page = self.assertStandalonePage(document)
-        self.assertLess(len(document.encode("utf-8")), 120_000)
+        self.assertLess(len(document.encode("utf-8")), 160_000)
         self.assertIn('<div class="cqm-shell">', document)
         css = "".join(page.styles)
         self.assertRegex(css, r"\.cqm-shell\s*\{[^}]*max-width:\s*1120px;[^}]*margin-inline:\s*auto")
@@ -342,6 +342,82 @@ console.log(JSON.stringify({
             "checked": 325,
             "endpoints": [27.4, 22.6, 16.4, 6.6],
             "partial": [[None, 7], [1, 2]],
+        })
+
+    def test_activity_heatmap_is_standalone_and_follows_the_dashboard_theme(self):
+        document = render_dashboard_html()
+        page = self.assertStandalonePage(document)
+        css = "".join(page.styles)
+        light = ("rgba(15, 23, 42, 0.065)", "#bbf7d0", "#4ade80", "#16a34a", "#14532d")
+        dark = ("rgba(255, 255, 255, 0.06)", "#115e59", "#b45309", "#ea580c", "#ef4444")
+        for selector, colors in ((r"\.cqm-page", light), (r'\.cqm-page\[data-cqm-theme="dark"\]', dark),
+                                 (r'\.cqm-page:not\(\[data-cqm-theme="light"\]\)', dark)):
+            blocks = re.findall(selector + r"\s*\{([^}]+)\}", css)
+            for level, color in enumerate(colors):
+                self.assertTrue(any(f"--cqm-heat-{level}: {color}" in block for block in blocks))
+                self.assertIn(f'[data-heat-level="{level}"] {{ background: var(--cqm-heat-{level}); }}', css)
+        self.assertIn('@media (prefers-color-scheme: dark) {\n  .cqm-page:not([data-cqm-theme="light"])', css)
+        self.assertTrue({"activity-heatmap-panel", "activity-tabs", "activity-grids", "activity-stats",
+                         "activity-legend", "activity-tooltip", "activity-empty"} <= page.ids)
+        tooltip = next(attrs for _, attrs in page.tags if attrs.get("id") == "activity-tooltip")
+        self.assertEqual(tooltip["role"], "tooltip")
+        self.assertIn("hidden", tooltip)
+        self.assertLess(document.index('id="timeline-details"'), document.index('id="activity-heatmap-panel"'))
+        self.assertLess(document.index('id="activity-heatmap-panel"'), document.index('class="cqm-overview"'))
+        self.assertIn("本周暂无分时活跃数据", page.visible_text)
+        script = page.scripts[-1]
+        for text in ("全员汇总", "全员并排对比", "活跃天数", "活跃时段", "重度时段", "峰值时段", "并发成员：",
+                     "pointerenter", "ArrowRight", 'button.dataset.heatLevel', '"aria-pressed"', "活动强度图例"):
+            self.assertIn(text, document)
+        self.assertRegex(script, r"renderTimeline\(summary\);\s*renderActivity\(summary\);")
+
+    @unittest.skipUnless(shutil.which("node"), "Node is optional for executing the inline JavaScript")
+    def test_activity_bins_all_days_and_scales_each_member_to_weekly_points(self):
+        script = Page(render_dashboard_html()).scripts[-1]
+        functions = (
+            script[script.index("const get ="):script.index("function quotaParts")]
+            + script[script.index("const stamp ="):script.index("const dateFormat =")]
+            + script[script.index("const activityLevels"):script.index("function activitySwatch")]
+        )
+        checks = """
+const local = (day, hour) => new Date(2027, 2, day, hour).valueOf() / 1000;
+const sample = (day, hour, by_device) => ({bucket_epoch: local(day, hour), by_device});
+const summary = {
+  window: {start_epoch: local(12, 2), end_epoch: local(19, 2)},
+  calibration: {usd_per_percent: 0.5},
+  devices: [{id:"a", device_id:"alias", member_name:"甲", quota_points_used:10}, {device_id:"b"}],
+  timeline: [sample(11, 23, {a:99}), sample(12, 2, {a:1}), sample(12, 3, {a:2, alias:9, b:0.5}),
+    sample(12, 5, {alias:1}), sample(14, 15, {b:1}), sample(19, 1, {alias:1}), sample(19, 2, {a:99})],
+};
+const heat = buildActivityData(summary);
+const fallback = buildActivityData({...summary, window:{}, calibration:{}, timeline:[sample(14, 15, {b:1})]});
+const demoHeat = buildActivityData(demo);
+const rowTotals = ({cells}) => Array.from({length:7}, (_, i) =>
+  cells.slice(i * 8, i * 8 + 8).reduce((sum, cell) => sum + cell.quotaPoints, 0));
+const weekTotals = ({members}) => members.map((member) => Number(rowTotals(member).reduce((a, b) => a + b).toFixed(4)));
+console.log(JSON.stringify({
+  days: heat.days.map((day) => day.key), lengths: heat.members.map(({cells}) => cells.length),
+  slots: heat.all.cells.flatMap((cell, idx) => cell.costUsd ? [[idx, cell.costUsd, cell.quotaPoints, cell.activeMembers]] : []),
+  totals: weekTotals(heat), reference: weekTotals(demoHeat),
+  everyMemberHasLightSlot: demoHeat.members.every(({cells}) => cells.some((cell) => heatLevel(cell.quotaPoints, cell.costUsd) === 1)),
+  fallback: [fallback.days[0].key, fallback.days[6].key, fallback.members[1].cells[53].quotaPoints],
+  empty: buildActivityData({...summary, timeline: []}),
+  quotaLevels: [0.1, 0.799, 0.8, 2.199, 2.2, 4.499, 4.5].map((value) => heatLevel(value, 5)),
+  costLevels: [0, 0.49, 0.5, 1.49, 1.5, 2.99, 3].map((value) => heatLevel(null, value)),
+}));
+"""
+        result = subprocess.run(
+            ["node"], input=functions + "const demo = " + json.dumps(build_demo_summary(spread_activity=True)) + ";\n" + checks,
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "days": [f"2027-03-{day}" for day in range(12, 19)], "lengths": [56, 56],
+            "slots": [[0, 1, 2, ["甲"]], [1, 3.5, 7, ["甲", "b"]], [21, 1, 2, ["b"]], [48, 1, 2, ["甲"]]],
+            "totals": [10, 3], "reference": [27.4, 22.6, 16.4, 6.6],
+            "everyMemberHasLightSlot": True,
+            "fallback": ["2027-03-08", "2027-03-14", None], "empty": None,
+            "quotaLevels": [1, 1, 2, 2, 3, 3, 4], "costLevels": [0, 1, 2, 2, 3, 3, 4],
         })
 
     def test_secondary_details_start_closed(self):
@@ -486,7 +562,7 @@ console.log(JSON.stringify({
         for filename, expected in (
             ("intro.html", render_intro_html()),
             ("Codex周额度监控-成员使用指南.html", render_intro_html()),
-            ("dashboard.sample.html", render_dashboard_html(build_demo_summary())),
+            ("dashboard.sample.html", render_dashboard_html()),
         ):
             with self.subTest(filename=filename):
                 path = DOCS / filename
@@ -494,7 +570,7 @@ console.log(JSON.stringify({
                 document = path.read_text(encoding="utf-8")
                 self.assertStandalonePage(document)
                 if filename == "dashboard.sample.html":
-                    self.assertLess(path.stat().st_size, 120_000)
+                    self.assertLess(path.stat().st_size, 160_000)
                 else:
                     self.assertOfflineGuide(document)
                     self.assertEqual(path.read_bytes(), (DOCS / "intro.html").read_bytes())

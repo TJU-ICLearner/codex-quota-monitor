@@ -355,10 +355,80 @@ h3 { font-size: 15px; line-height: 1.4; }
 .cqm-model-layout { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 2.3fr); gap: 18px; }
 .cqm-model-bars { display: grid; align-content: start; gap: 11px; min-width: 0; }
 .cqm-model-bars .cqm-bar { height: 7px; margin-top: 4px; }
-.cqm-chart { display: block; width: 100%; min-width: 535px; }
-.cqm-chart text { fill: var(--cqm-muted); font: 11px system-ui, sans-serif; }
-.cqm-chart [data-bucket]:focus { outline: none; stroke: var(--cqm-ink); stroke-dasharray: 3 2; }
-.cqm-timeline-legend { display: flex; flex-wrap: wrap; gap: 6px 15px; margin-top: 7px; font-size: 12px; }
+.cqm-trend-heading { align-items: center; }
+.cqm-trend-heading h2 { margin-bottom: 3px; }
+.cqm-trend-switch {
+  display: inline-flex; gap: 3px; padding: 3px; background: var(--cqm-neutral);
+  border: 1px solid var(--cqm-line); border-radius: 999px; max-width: 100%;
+}
+.cqm-trend-switch button {
+  padding: 4px 9px; border: 1px solid transparent; border-radius: 999px;
+  background: transparent; color: var(--cqm-muted); font-size: 11.5px; white-space: nowrap;
+}
+.cqm-trend-switch button[aria-pressed="true"] {
+  background: var(--cqm-surface); color: var(--cqm-accent-ink);
+  border-color: var(--cqm-line); box-shadow: var(--cqm-elevation);
+}
+.cqm-trend-host {
+  position: relative; min-width: 0; border-radius: 14px; border: 1px solid var(--cqm-line);
+  background: linear-gradient(180deg,color-mix(in srgb,var(--cqm-accent) 3%,var(--cqm-surface)),var(--cqm-surface));
+}
+.cqm-trend-host:has(.cqm-empty) { padding-inline: 12px; }
+.cqm-chart {
+  display: block; width: 100%; height: auto; touch-action: pan-y;
+  --cqm-trend-reference: light-dark(#53688b,#a6afd3);
+  --cqm-trend-danger: light-dark(#b91c1c,#fda4a4);
+}
+.cqm-chart text { fill: var(--cqm-muted); font: 10.5px system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.cqm-chart .cqm-trend-grid { stroke: color-mix(in srgb,var(--cqm-ink) 12%,transparent); stroke-dasharray: 2 4; }
+.cqm-chart .cqm-trend-hairline { stroke: color-mix(in srgb,var(--cqm-ink) 7%,transparent); }
+.cqm-chart .cqm-trend-axis-title { font-weight: 700; }
+.cqm-chart .cqm-trend-reference { stroke: var(--cqm-trend-reference); stroke-dasharray: 5 5; opacity: .66; }
+.cqm-chart .cqm-trend-limit-glow { fill: var(--cqm-trend-danger); opacity: .07; }
+.cqm-chart .cqm-trend-limit { stroke: var(--cqm-trend-danger); stroke-dasharray: 5 4; opacity: .82; }
+.cqm-chart .cqm-trend-limit-pill {
+  fill: color-mix(in srgb,var(--cqm-trend-danger) 8%,var(--cqm-surface));
+  stroke: color-mix(in srgb,var(--cqm-trend-danger) 30%,transparent);
+}
+.cqm-chart .cqm-trend-limit-text { fill: var(--cqm-trend-danger); font-weight: 730; }
+.cqm-chart [data-trend-series] {
+  --cqm-trend-ink: light-dark(var(--cqm-trend-color),color-mix(in srgb,var(--cqm-trend-color) 80%,#fff));
+}
+.cqm-chart stop { stop-color: var(--cqm-trend-ink); }
+.cqm-chart .cqm-trend-area-top { stop-opacity: .25; }
+.cqm-page[data-theme-current="dark"] .cqm-trend-area-top { stop-opacity: .28; }
+.cqm-chart .cqm-trend-curve { stroke: var(--cqm-trend-ink); }
+.cqm-chart .cqm-trend-point { fill: var(--cqm-surface); stroke: var(--cqm-trend-ink); }
+.cqm-chart .cqm-trend-focus {
+  stroke: color-mix(in srgb,var(--cqm-ink) 44%,transparent); stroke-dasharray: 3 4; pointer-events: none;
+}
+.cqm-chart .cqm-trend-focus-dot {
+  stroke: #fff; stroke-width: 1.7; filter: drop-shadow(0 0 3px color-mix(in srgb,var(--cqm-focus-color) 80%,transparent));
+}
+.cqm-trend-tooltip {
+  position: absolute; z-index: 1; inset-block-start: 28px; width: min(230px,calc(100% - 14px));
+  padding: 9px 10px; border-radius: 12px; border: 1px solid var(--cqm-line); pointer-events: none;
+  color: var(--cqm-ink); background: color-mix(in srgb,var(--cqm-surface) 88%,transparent);
+  box-shadow: 0 7px 22px -8px light-dark(rgba(15,23,42,.28),rgba(0,0,0,.65));
+  backdrop-filter: blur(14px); font-size: 11.5px;
+}
+.cqm-trend-tooltip time { display: block; font-size: 12px; font-weight: 740; padding-bottom: 4px; }
+.cqm-trend-tooltip-row {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px; padding: 2px 0;
+}
+.cqm-trend-tooltip-row .cqm-labeled-key { overflow-wrap: anywhere; }
+.cqm-trend-tooltip-row strong { white-space: nowrap; }
+.cqm-trend-tooltip-row[data-over-limit="true"] strong { color: light-dark(#b91c1c,#fda4a4); }
+.cqm-trend-tooltip-note { color: var(--cqm-muted); font-size: 11px; margin-top: 4px; }
+.cqm-timeline-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 9px; font-size: 11.5px; }
+.cqm-timeline-legend .cqm-key { border-radius: 50%; }
+.cqm-timeline-legend [data-trend-reference] .cqm-key {
+  width: 12px; flex: 0 0 12px; height: 0; border-top: 2px dashed var(--cqm-muted); border-radius: 0;
+}
+@media (max-width: 560px) {
+  .cqm-trend-tooltip { position: static; width: auto; margin: 0 7px 7px; }
+  .cqm-chart text { font-size: 9.5px; }
+}
 .cqm-footnote { font-size: 12px; color: var(--cqm-muted); margin-top: 7px; }
 @media (max-width: 820px) {
   .cqm-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -493,8 +563,14 @@ h3 { font-size: 15px; line-height: 1.4; }
     </details>
     <details id="timeline-details" class="cqm-panel cqm-details">
       <summary>7 天并发趋势图 <span id="timeline-count" class="cqm-badge cqm-number"></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <header class="cqm-section-heading"><h2>成员并发时间线</h2><p class="cqm-muted">堆叠柱为成员等价加权成本，折线为官方周额度</p></header>
-      <div id="timeline" class="cqm-scroll"></div>
+      <header class="cqm-section-heading cqm-trend-heading">
+        <div><h2 id="trend-heading">成员并发时间线</h2><p class="cqm-muted" id="trend-description">按各成员本周额度归一，虚线为账号官方周额度。</p></div>
+        <div class="cqm-trend-switch" role="group" aria-label="趋势图显示方式">
+          <button id="trend-cumulative" type="button" data-trend-mode="cumulative" aria-pressed="true" aria-controls="timeline">累计周额度曲线</button>
+          <button id="trend-hourly" type="button" data-trend-mode="hourly" aria-pressed="false" aria-controls="timeline">分时并发曲线</button>
+        </div>
+      </header>
+      <div id="timeline" class="cqm-trend-host"></div>
       <div id="timeline-legend" class="cqm-timeline-legend"></div>
       <p id="timeline-detail" class="cqm-footnote"></p>
       <h3>校准诊断</h3>
@@ -902,128 +978,341 @@ function renderModels(models) {
   get("model-rows").replaceChildren(...rows);
 }
 
-function renderTimeline(buckets, devices) {
-  get("timeline-count").textContent = buckets.length + " 个时段";
-  const host = get("timeline");
-  const detail = get("timeline-detail");
-  const legend = get("timeline-legend");
-  legend.replaceChildren();
-  detail.textContent = "";
-  if (!buckets.length) {
-    host.replaceChildren(element("p", "当前没有小时用量记录。", "cqm-empty"));
-    return;
-  }
+// Fritsch–Carlson tangent limiter preserves the extrema of each sampled interval.
+function monotonePath(points) {
+  if (!points.length) return "";
+  let path = "M " + points[0].join(" ");
+  const widths = points.slice(1).map(([x], i) => x - points[i][0]);
+  const slopes = widths.map((width, i) => (points[i + 1][1] - points[i][1]) / width);
+  const tangent = points.map((_, i) => {
+    if (i === 0) return slopes[0] || 0;
+    if (i === slopes.length) return slopes[i - 1];
+    const before = slopes[i - 1], after = slopes[i];
+    return before * after > 0 ? (before + after) / 2 : 0;
+  });
+  slopes.forEach((slope, i) => {
+    if (!slope) { tangent[i] = tangent[i + 1] = 0; return; }
+    const magnitude = Math.hypot(tangent[i] / slope, tangent[i + 1] / slope);
+    if (magnitude > 3) { tangent[i] *= 3 / magnitude; tangent[i + 1] *= 3 / magnitude; }
+  });
+  widths.forEach((width, i) => {
+    const [x0, y0] = points[i], [x1, y1] = points[i + 1], third = width / 3;
+    path += " C " + [x0 + third, y0 + third * tangent[i], x1 - third, y1 - third * tangent[i + 1], x1, y1].join(" ");
+  });
+  return path;
+}
 
-  const series = new Map(devices.map((device, index) =>
-    [device.id, {name: memberName(device), color: deviceColor(index)}])
-    .filter(([id]) => id != null).map(([id, style]) => [String(id), style]));
-  const data = buckets.slice().sort((a, b) => (number(a.bucket_epoch) || 0) - (number(b.bucket_epoch) || 0))
-    .map((bucket) => {
-      const entries = Object.entries(bucket.by_device || {}).filter(([, value]) => number(value) > 0);
-      for (const [id] of entries) {
-        if (!series.has(id)) series.set(id, {name: id, color: deviceColor(series.size)});
-      }
-      const stack = entries.reduce((total, [, value]) => total + value, 0);
-      const total = Math.max(stack, number(bucket.total_cost_usd) || 0);
-      return {bucket, entries, total, other: total - stack};
+function buildTrendData(summary) {
+  const buckets = new Map();
+  for (const bucket of records(summary.timeline)) {
+    const timestamp = stamp(bucket.bucket_epoch, bucket.bucket_iso)?.valueOf();
+    if (Number.isFinite(timestamp)) buckets.set(timestamp, bucket);
+  }
+  const times = [...buckets.keys()].sort((a, b) => a - b);
+  const series = new Map();
+  records(summary.devices).forEach((member, index) => {
+    const id = member.id ?? member.device_id;
+    if (id != null && member.window_aligned !== false) {
+      const quota = number(member.quota_points_used);
+      series.set(String(id), {name: memberName(member), color: deviceColor(index), quota: quota === null ? null : Math.max(0, quota)});
+    }
+  });
+  // Reuse member colors even when an older summary has hourly data for an unlisted device.
+  const unusedColorsFrom = records(summary.devices).length;
+  let extra = 0;
+  const other = Symbol("unattributed hourly cost");
+  const data = times.map((time) => {
+    const bucket = buckets.get(time);
+    const costs = new Map();
+    for (const [id, rawCost] of Object.entries(bucket.by_device || {})) {
+      const cost = Math.max(0, number(rawCost) ?? 0);
+      if (!cost) continue;
+      if (!series.has(id)) series.set(id, {name: id, color: deviceColor(unusedColorsFrom + extra++), quota: null});
+      costs.set(id, cost);
+    }
+    const listed = [...costs.values()].reduce((sum, cost) => sum + cost, 0);
+    const unattributed = (number(bucket.total_cost_usd) ?? 0) - listed;
+    const solo = costs.size === 1 && unattributed <= 1e-6;
+    if (unattributed > 1e-6) {
+      costs.set(other, unattributed);
+      if (!series.has(other)) series.set(other, {name: "未列成员成本", color: "var(--cqm-unknown)", quota: null});
+    }
+    const official = number(bucket.secondary_used_percent);
+    return {time, costs, official: official === null ? null : bounded(official), solo};
+  });
+  const coefficient = number(summary.calibration?.usd_per_percent);
+  const lines = [];
+  for (const [id, member] of series) {
+    const hourly = data.map(({costs}) => costs.get(id) ?? 0);
+    const sum = hourly.reduce((total, cost) => total + cost, 0);
+    if (sum === 0 && !(member.quota > 0)) continue;
+    let running = 0;
+    const cumulative = hourly.map((cost, i) => {
+      running += cost;
+      if (member.quota !== null && i === hourly.length - 1) return member.quota;
+      if (sum > 0 && member.quota !== null) return running / sum * member.quota;
+      // A known end value without per-hour samples has no attributable history.
+      if (sum === 0 && member.quota > 0) return null;
+      return coefficient > 0 && id !== other ? running / coefficient : null;
     });
-  const highest = data.reduce((value, row) => Math.max(value, row.total), 0);
-  const base = Math.pow(10, Math.floor(Math.log10(highest || 1)));
-  const scale = Math.ceil(highest / base * 2) / 2 * base || 1;
-  const width = 900, height = 236, left = 56, right = 844, top = 25, bottom = 201;
-  const first = number(data[0].bucket.bucket_epoch);
-  const last = number(data[data.length - 1].bucket.bucket_epoch);
-  const hasHourlyScale = first !== null && last !== null && last > first
-    && data.every(({bucket}) => number(bucket.bucket_epoch) !== null);
-  const hours = hasHourlyScale ? (last - first) / 3600 + 1 : data.length;
-  const step = (right - left) / hours;
-  const barWidth = Math.min(38, step * 0.77);
-  const costY = (value) => bottom - value / scale * (bottom - top);
-  const officialY = (value) => bottom - bounded(value) / 100 * (bottom - top);
-  const chart = svg("svg", {viewBox: "0 0 " + width + " " + height, class: "cqm-chart",
-    role: "group", "aria-label": "逐小时加权成本堆叠柱和官方周额度折线"});
-  chart.append(
-    svg("text", {x: left, y: 13}, "成本 ($)"),
-    svg("text", {x: right, y: 13, "text-anchor": "end"}, "周额度 (%)")
-  );
-  for (let index = 0; index <= 4; index++) {
-    const fraction = index / 4;
-    const y = costY(scale * fraction);
+    lines.push({...member, hourly, cumulative});
+  }
+  return {data, lines};
+}
+
+function trendMeasure(host, data, lines, limit, cumulative, origin) {
+  const width = Math.max(250, host.clientWidth);
+  const height = width < 480 ? 269 : 319;
+  const left = cumulative ? 38 : 45, right = width - (cumulative ? 14 : 40);
+  const top = 42, bottom = height - 36;
+  const first = origin ?? data[0].time;
+  const last = data.at(-1).time;
+  const highestMember = lines.reduce((max, series) =>
+    series[trendMode].reduce((highest, value) => Math.max(highest, value ?? 0), max), 0);
+  const maxValue = cumulative ? data.reduce((max, {official}) => Math.max(max, official ?? 0), highestMember) : highestMember;
+  const paddedCost = Math.max(0.25, maxValue * 1.16);
+  const costUnit = 10 ** Math.floor(Math.log10(paddedCost));
+  const costCeiling = Math.ceil(paddedCost / costUnit * 4) / 4 * costUnit;
+  const ceiling = cumulative ? Math.max(30, limit * 1.25, maxValue * 1.1) : costCeiling;
+  const x = (time) => first === last ? (left + right) / 2 : left + (time - first) / (last - first) * (right - left);
+  const y = (value) => bottom - value / ceiling * (bottom - top);
+  const officialY = cumulative ? y : (value) => bottom - value / 100 * (bottom - top);
+  return {width, height, left, right, top, bottom, first, last, x, y, officialY, ceiling};
+}
+
+function drawTrendAxes(chart, layout, cumulative) {
+  const {left, right, top, bottom, first, last, x, y, ceiling, width} = layout;
+  chart.append(svg("text", {x: left, y: 18, class: "cqm-trend-axis-title"}, cumulative ? "周额度 (%)" : "小时加权成本 ($/h)"));
+  if (!cumulative) {
+    chart.append(svg("text", {x: right, y: 18, "text-anchor": "end", class: "cqm-trend-axis-title"}, "官方周额度 (%)"));
+  }
+  const step = cumulative ? Math.max(5, Math.round(ceiling / 20) * 5) : ceiling / 4;
+  for (let tick = 0; tick <= Math.floor(ceiling / step + 1e-9); tick++) {
+    const at = step * tick;
+    const position = y(at);
+    const value = at.toLocaleString("en-US", {maximumFractionDigits: cumulative ? 0 : 2});
     chart.append(
-      svg("line", {x1: left, x2: right, y1: y, y2: y, stroke: "var(--cqm-line)"}),
-      svg("text", {x: left - 8, y: y + 4, "text-anchor": "end"},
-        (scale * fraction).toLocaleString("en-US", {maximumSignificantDigits: 3})),
-      svg("text", {x: right + 8, y: y + 4}, String(fraction * 100))
+      svg("line", {x1: left, x2: right, y1: position, y2: position, class: "cqm-trend-grid"}),
+      svg("text", {x: left - 6, y: position + 3, "text-anchor": "end"}, value + (cumulative ? "%" : ""))
+    );
+    if (!cumulative) chart.append(svg("text", {x: right + 6, y: position + 3}, String(tick * 25) + "%"));
+  }
+  const hour = 3600000;
+  const firstHour = Math.ceil(first / hour) * hour;
+  const lastHour = Math.floor(last / hour) * hour;
+  const hours = Math.max(1, Math.round((lastHour - firstHour) / hour) + 1);
+  const goal = width < 480 ? 3 : Math.min(6, Math.max(4, Math.floor(width / 150)));
+  const count = Math.min(goal, hours);
+  for (let tick = 0; tick < count; tick++) {
+    const fraction = count === 1 ? 0.5 : tick / (count - 1);
+    const time = count === 1 ? first : firstHour + Math.round(fraction * (hours - 1)) * hour;
+    const position = Math.max(left, Math.min(right, x(time)));
+    const anchor = count === 1 ? "middle" : tick === 0 ? "start" : tick === count - 1 ? "end" : "middle";
+    if (tick > 0 && tick < count - 1 && (position - left < 54 || right - position < 54)) continue;
+    chart.append(
+      svg("line", {x1: position, x2: position, y1: top, y2: bottom, class: "cqm-trend-hairline"}),
+      svg("text", {x: position, y: bottom + 25, "text-anchor": anchor}, dateText(new Date(time)))
     );
   }
+}
 
-  const hits = [];
-  let line = "";
-  let drawing = false;
-  let hasOtherCost = false;
-  const officialDots = [];
-  const labelStep = Math.max(1, Math.ceil(data.length / 6));
-  const idleDetail = "圆点标记有成本且仅有一名成员活跃的小时。悬停柱或按 Tab 可查看分桶明细。";
-  detail.textContent = idleDetail;
-  data.forEach(({bucket, entries, total, other}, index) => {
-    const slot = hasHourlyScale ? (bucket.bucket_epoch - first) / 3600 : index;
-    const center = left + step * (slot + 0.5);
-    const hour = dateText(stamp(bucket.bucket_epoch, bucket.bucket_iso));
-    const official = number(bucket.secondary_used_percent);
-    const parts = [];
-    let accumulated = 0;
-    const appendBar = (value, color, name) => {
-      const y = costY(accumulated + value);
-      chart.append(svg("rect", {
-        x: center - barWidth / 2, y, width: barWidth, height: costY(accumulated) - y, fill: color
-      }));
-      accumulated += value;
-      parts.push(name + " " + money(value, 4));
+function drawTrendThreshold(chart, {left, right, y}, limit) {
+  const at = y(limit);
+  const pillWidth = 94;
+  chart.append(
+    svg("rect", {x: left, y: at - 5, width: right - left, height: 10, class: "cqm-trend-limit-glow"}),
+    svg("line", {x1: left, x2: right, y1: at, y2: at, class: "cqm-trend-limit", "data-trend-threshold": "",
+      "data-limit": limit}),
+    svg("rect", {x: right - pillWidth, y: at - 20, width: pillWidth, height: 16, rx: 8, class: "cqm-trend-limit-pill"}),
+    svg("text", {x: right - 6, y: at - 8, "text-anchor": "end", class: "cqm-trend-limit-text", "data-trend-limit-label": ""},
+      limitText(limit) + " 成员红线")
+  );
+}
+
+function drawTrendSeries(chart, layout, data, lines, cumulative, origin) {
+  const {x, y, officialY, bottom} = layout;
+  const defs = svg("defs");
+  const underlays = svg("g", {"aria-hidden": "true"});
+  const traces = svg("g", {"aria-hidden": "true"});
+  chart.append(defs, underlays, traces);
+  const draw = (values, transform, group, className, index = null, initial = false) => {
+    let points = initial ? [[x(origin), y(0)]] : [];
+    const flush = () => {
+      if (!points.length) return;
+      const path = monotonePath(points);
+      if (index !== null && points.length > 1) {
+        const area = path + " L " + points.at(-1)[0] + " " + bottom + " L " + points[0][0] + " " + bottom + " Z";
+        const gradientId = "cqm-trend-area-" + index + "-" + underlays.children.length;
+        const gradient = svg("linearGradient", {id: gradientId, x1: "0%", x2: "0%", y1: "0%", y2: "100%",
+          "data-trend-series": ""});
+        gradient.style.setProperty("--cqm-trend-color", lines[index].color);
+        gradient.append(svg("stop", {offset: "0%", class: "cqm-trend-area-top"}),
+          svg("stop", {offset: "55%", "stop-opacity": 0.08}), svg("stop", {offset: "100%", "stop-opacity": 0}));
+        defs.append(gradient);
+        underlays.append(svg("path", {d: area, fill: "url(#" + gradientId + ")", "data-trend-area": ""}));
+      }
+      group.append(svg("path", {d: path, fill: "none", class: className, "stroke-width": index === null ? 1.5 : 2.35,
+        "stroke-linecap": "round", "stroke-linejoin": "round", "data-trend-curve": index === null ? "official" : index}));
+      const stride = Math.max(1, Math.ceil(points.length / 15));
+      for (let i = 0; i < points.length; i++) {
+        if (i !== points.length - 1 && i % stride) continue;
+        const [cx, cy] = points[i];
+        group.append(svg("circle", {cx, cy, r: index === null ? 1.8 : 2.35,
+          class: index === null ? "" : "cqm-trend-point", fill: index === null ? "var(--cqm-trend-reference)" : "",
+          "stroke-width": 1.15}));
+      }
+      points = [];
     };
-    for (const [id, value] of entries) {
-      const seriesEntry = series.get(id);
-      appendBar(value, seriesEntry.color, seriesEntry.name);
-    }
-    if (other > 1e-6) {
-      hasOtherCost = true;
-      appendBar(other, "var(--cqm-unknown)", "未列设备成本");
-    }
-    if (entries.length === 1 && other <= 1e-6) {
-      chart.append(svg("circle", {cx: center, cy: 210, r: 2.4, fill: "var(--cqm-solo)"}));
-    }
-    if (official === null) {
-      drawing = false;
-    } else {
-      const y = officialY(official);
-      line += (drawing ? " L " : " M ") + center + " " + y;
-      if (data.length <= 30) officialDots.push(svg("circle", {cx: center, cy: y, r: 2.5, fill: "var(--cqm-ink)"}));
-      drawing = true;
-    }
-    if (index % labelStep === 0) {
-      chart.append(svg("text", {x: center, y: 229, "text-anchor": "middle"}, hour));
-    }
-    const summary = [hour, "合计 " + money(total, 4), "官方周额度 " + percent(official), ...parts].join(" · ");
-    const hit = svg("rect", {
-      x: left + step * slot, y: top, width: step, height: bottom - top, fill: "transparent",
-      tabindex: 0, "data-bucket": "", "aria-label": summary
+    values.forEach((value, i) => {
+      if (value === null) flush();
+      else points.push([x(data[i].time), transform(value)]);
     });
-    hit.append(svg("title", {}, summary));
-    hit.addEventListener("pointerenter", () => { detail.textContent = summary; });
-    hit.addEventListener("pointerleave", () => { detail.textContent = idleDetail; });
-    hit.addEventListener("focus", () => { detail.textContent = summary; });
-    hit.addEventListener("blur", () => { detail.textContent = idleDetail; });
-    hits.push(hit);
+    flush();
+  };
+  lines.forEach((series, index) => {
+    const group = svg("g", {"data-trend-series": ""});
+    group.style.setProperty("--cqm-trend-color", series.color);
+    traces.append(group);
+    const values = series[trendMode];
+    draw(values, y, group, "cqm-trend-curve", index, cumulative && origin !== null && values[0] !== null);
   });
-  if (line) {
-    chart.append(svg("path", {d: line, fill: "none", stroke: "var(--cqm-ink)", "stroke-width": 2,
-      "stroke-linejoin": "round", "stroke-linecap": "round"}), ...officialDots);
+  draw(data.map(({official}) => official), officialY, traces, "cqm-trend-reference");
+}
+
+function bindTrendInteraction(chart, host, layout, data, lines, cumulative, limit) {
+  const {width, left, right, top, bottom, x, y, officialY} = layout;
+  const focus = svg("g", {"data-trend-crosshair": "", "aria-hidden": "true", display: "none"});
+  const line = svg("line", {y1: top, y2: bottom, class: "cqm-trend-focus"});
+  focus.append(line);
+  chart.append(focus);
+  const tooltip = element("div", null, "cqm-trend-tooltip");
+  tooltip.id = "trend-tooltip";
+  tooltip.setAttribute("role", "status");
+  tooltip.hidden = true;
+  host.append(tooltip);
+  let index = -1;
+  function show(next) {
+    if (index === next && !tooltip.hidden) return;
+    index = next;
+    const {time, official, solo} = data[index];
+    trendSelectedTime = time;
+    const position = x(time);
+    line.setAttribute("x1", position);
+    line.setAttribute("x2", position);
+    focus.replaceChildren(line);
+    focus.removeAttribute("display");
+    const addDot = (value, color, transform) => {
+      if (value === null) return;
+      const marker = svg("circle", {cx: position, cy: transform(value), r: 4.2, class: "cqm-trend-focus-dot", fill: color});
+      marker.style.setProperty("--cqm-focus-color", color);
+      focus.append(marker);
+    };
+    const timestamp = element("time", dateText(new Date(time)));
+    timestamp.dateTime = new Date(time).toISOString();
+    tooltip.replaceChildren(timestamp);
+    for (const series of lines) {
+      const value = series[trendMode][index];
+      const reached = series.cumulative[index] !== null && series.cumulative[index] >= limit;
+      addDot(value, series.color, y);
+      const row = element("div", null, "cqm-trend-tooltip-row");
+      if (reached) row.setAttribute("data-over-limit", "true");
+      const display = cumulative ? percent(value) : money(value);
+      row.append(label(series.name, series.color), element("strong", display + (reached ? " · 红线" : "")));
+      tooltip.append(row);
+    }
+    addDot(official, "var(--cqm-muted)", officialY);
+    const ref = element("div", null, "cqm-trend-tooltip-row");
+    ref.append(label("官方周额度", "var(--cqm-muted)"), element("strong", percent(official)));
+    tooltip.append(ref);
+    if (!cumulative && solo) tooltip.append(element("p", "仅一位成员有用量记录", "cqm-trend-tooltip-note"));
+    const size = Math.min(230, width - 14);
+    tooltip.style.left = Math.max(7, Math.min(width - size - 7,
+      position + size + 14 <= width ? position + 12 : position - size - 12)) + "px";
+    tooltip.hidden = false;
   }
-  chart.append(...hits);
+  function hide() {
+    tooltip.hidden = true;
+    focus.setAttribute("display", "none");
+    trendSelectedTime = null;
+  }
+  function snap(event) {
+    const bounds = chart.getBoundingClientRect();
+    if (!bounds.width) return;
+    const position = (event.clientX - bounds.left) * width / bounds.width;
+    if (position < left - 10 || position > right + 10) return;
+    let closest = 0;
+    for (let i = 1; i < data.length; i++) {
+      if (Math.abs(x(data[i].time) - position) < Math.abs(x(data[closest].time) - position)) closest = i;
+    }
+    show(closest);
+  }
+  chart.addEventListener("pointermove", snap);
+  chart.addEventListener("pointerdown", snap);
+  chart.addEventListener("pointerleave", (event) => { if (event.pointerType !== "touch") hide(); });
+  chart.addEventListener("focus", () => { if (tooltip.hidden) show(index < 0 ? data.length - 1 : index); });
+  chart.addEventListener("blur", hide);
+  chart.addEventListener("keydown", (event) => {
+    const last = data.length - 1;
+    const destinations = {ArrowLeft: Math.max(0, index - 1), ArrowRight: Math.min(last, index + 1), Home: 0, End: last};
+    if (event.key === "Escape") hide();
+    if (!Object.prototype.hasOwnProperty.call(destinations, event.key)) return;
+    event.preventDefault();
+    show(destinations[event.key]);
+  });
+  const selected = data.findIndex(({time}) => time === trendSelectedTime);
+  if (selected >= 0) show(selected);
+}
+
+function renderTimeline(summary) {
+  const host = get("timeline");
+  const legend = get("timeline-legend");
+  const detail = get("timeline-detail");
+  const items = records(summary.timeline);
+  get("timeline-count").textContent = items.length + " 个时段";
+  if (!get("timeline-details").open) return;
+  timelineWidth = host.clientWidth;
+  const {data, lines} = buildTrendData(summary);
+  legend.replaceChildren();
+  detail.textContent = "";
+  const cumulative = trendMode === "cumulative";
+  get("trend-description").textContent = cumulative ? "按各成员本周额度归一，虚线为账号官方周额度。"
+    : "每条曲线代表一位成员的单小时加权成本，右轴显示账号官方周额度。";
+  if (!data.length) {
+    host.replaceChildren(element("p", "暂无 7 天分时趋势样本", "cqm-empty"));
+    return;
+  }
+  const limit = limitOverride ?? defaultMemberLimit(summary.account);
+  const start = number(summary.window?.start_epoch);
+  const first = data[0].time;
+  let origin = null;
+  if (cumulative && start !== null && start * 1000 < first) origin = start * 1000;
+  if (cumulative && data.length === 1 && origin === null) origin = first - 3600000;
+
+  const layout = trendMeasure(host, data, lines, limit, cumulative, origin);
+  const chart = svg("svg", {viewBox: "0 0 " + layout.width + " " + layout.height, class: "cqm-chart",
+    role: "group", tabindex: 0, "aria-describedby": "timeline-detail",
+    "aria-label": cumulative ? "成员累计周额度曲线" : "成员分时并发曲线"});
+  drawTrendAxes(chart, layout, cumulative);
+  drawTrendSeries(chart, layout, data, lines, cumulative, origin);
+  if (cumulative) drawTrendThreshold(chart, layout, limit);
+  if (!cumulative && data.some(({solo}) => solo)) {
+    for (const point of data.filter(({solo}) => solo)) {
+      chart.append(svg("circle", {cx: layout.x(point.time), cy: layout.bottom + 8, r: 2,
+        fill: "var(--cqm-solo)", "aria-hidden": "true"}));
+    }
+  }
   host.replaceChildren(chart);
-  for (const {name, color} of series.values()) legend.append(label(name, color));
-  if (hasOtherCost) legend.append(label("未列设备成本", "var(--cqm-unknown)"));
-  if (line) legend.append(label("官方周额度", "var(--cqm-ink)"));
-  legend.append(label("单成员活跃", "var(--cqm-solo)"));
+  bindTrendInteraction(chart, host, layout, data, lines, cumulative, limit);
+  for (const series of lines.filter((entry) => entry[trendMode].some((value) => value !== null))) {
+    legend.append(label(series.name, series.color));
+  }
+  if (data.some(({official}) => official !== null)) {
+    const reference = label("官方周额度", "transparent");
+    reference.setAttribute("data-trend-reference", "");
+    legend.append(reference);
+  }
+  if (!cumulative && data.some(({solo}) => solo)) legend.append(label("单成员活跃时段", "var(--cqm-solo)"));
+  detail.textContent = "悬停或轻点可查看采样点。键盘可使用左右方向键切换时段。";
 }
 
 const payload = JSON.parse(get("cqm-data").textContent);
@@ -1031,6 +1320,24 @@ let current = payload.summary;
 let requestId = 0;
 let limitOverride = null;
 let currentMemberPlans = [];
+let trendMode = "cumulative";
+let trendSelectedTime = null;
+let timelineWidth = 0;
+
+const trendButtons = Array.from(document.querySelectorAll("[data-trend-mode]"));
+for (const button of trendButtons) {
+  button.addEventListener("click", () => {
+    trendMode = button.dataset.trendMode;
+    for (const option of trendButtons) option.setAttribute("aria-pressed", String(option === button));
+    renderTimeline(current);
+  });
+}
+get("timeline-details").addEventListener("toggle", () => renderTimeline(current));
+const trendResize = new ResizeObserver(() => {
+  if (get("timeline-details").open && get("timeline").clientWidth !== timelineWidth) renderTimeline(current);
+});
+trendResize.observe(get("timeline"));
+
 
 function updateCountdown() {
   if (!current) return;
@@ -1246,6 +1553,7 @@ function applyLimit() {
   get("broadcast-status").textContent = "";
   get("broadcast-fallback").hidden = true;
   renderMembers(current);
+  renderTimeline(current);
 }
 limitInput.addEventListener("input", applyLimit);
 function stepLimit(change) {
@@ -1283,7 +1591,7 @@ function render(summary, source) {
   renderDeviceTable(devices);
   renderDonut(attribution);
   renderModels(records(summary.models));
-  renderTimeline(records(summary.timeline), devices);
+  renderTimeline(summary);
   updateCountdown();
 }
 

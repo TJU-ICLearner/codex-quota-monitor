@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from html.parser import HTMLParser
@@ -266,6 +268,81 @@ class HtmlGeneratorsTests(unittest.TestCase):
         self.assertLess(document.index('id="copy-broadcast"'), document.index('class="cqm-kpis"'))
         self.assertLess(document.index('<footer class="cqm-footer">'), document.index('id="import-json"'))
         self.assertRegex(css, r"\.cqm-member-rail\s*\{[^}]*height:\s*14px;[^}]*border-radius:\s*999px")
+
+    def test_dashboard_trend_has_two_modes_and_an_interactive_threshold(self):
+        document = render_dashboard_html()
+        page = self.assertStandalonePage(document)
+        toggles = {attrs["data-trend-mode"]: attrs for tag, attrs in page.tags
+                   if tag == "button" and "data-trend-mode" in attrs}
+        self.assertEqual({mode: attrs["aria-pressed"] for mode, attrs in toggles.items()},
+                         {"cumulative": "true", "hourly": "false"})
+        self.assertTrue(all(attrs["aria-controls"] == "timeline" for attrs in toggles.values()))
+        self.assertTrue({"timeline", "timeline-legend", "trend-description"} <= page.ids)
+        for text in ("累计周额度曲线", "分时并发曲线", "成员红线", "暂无 7 天分时趋势样本"):
+            self.assertIn(text, document)
+        script = page.scripts[-1]
+        for contract in (
+            "function monotonePath(points)", "Math.hypot(tangent[i] / slope, tangent[i + 1] / slope)",
+            'path += " C "',
+            'svg("linearGradient"', 'data-trend-area', '"stop-opacity": 0.08',
+            'data-trend-threshold', 'data-trend-limit-label', 'data-trend-crosshair',
+            'addEventListener("pointermove"', 'addEventListener("pointerdown"', 'ArrowLeft',
+            "Math.max(30, limit * 1.25, maxValue * 1.1)", "running / sum * member.quota",
+            "if (member.quota !== null && i === hourly.length - 1) return member.quota",
+            "if (cumulative && data.length === 1 && origin === null) origin = first - 3600000",
+        ):
+            self.assertIn(contract, script)
+        self.assertRegex(script, r"function applyLimit\(\)[^}]+renderTimeline\(current\)")
+        self.assertNotIn("堆叠柱", document)
+
+    @unittest.skipUnless(shutil.which("node"), "Node is optional for executing the inline JavaScript")
+    def test_trend_spline_preserves_sampled_extrema_and_exact_member_endpoints(self):
+        page = Page(render_dashboard_html())
+        script = page.scripts[-1]
+        functions = (
+            script[script.index("const get ="):script.index("function quotaParts")]
+            + script[script.index("const stamp ="):script.index("const dateFormat =")]
+            + script[script.index("function monotonePath"):script.index("function trendMeasure")]
+        )
+        checks = """
+const samples = [[0, 0], [3, 10], [11, 10], [11.01, 3], [19, 0], [20, 12]];
+const coordinates = monotonePath(samples).trim().split(/\\s+/);
+let checked = 0;
+for (let i = 0; i < samples.length - 1; i++) {
+  const start = samples[i][1], end = samples[i + 1][1];
+  const offset = 3 + i * 7;
+  if (coordinates[offset] !== "C") throw Error("Expected a cubic segment");
+  const y1 = Number(coordinates[offset + 2]), y2 = Number(coordinates[offset + 4]);
+  for (let sample = 0; sample <= 64; sample++) {
+    const t = sample / 64, d = 1 - t;
+    const y = d ** 3 * start + 3 * d * d * t * y1 + 3 * d * t * t * y2 + t ** 3 * end;
+    if (y < Math.min(start, end) - 1e-8 || y > Math.max(start, end) + 1e-8) throw Error("Spline overshoot");
+    checked++;
+  }
+}
+const full = buildTrendData(demo);
+const partial = buildTrendData({
+  devices: [{id:"no-hours", quota_points_used:7}, {id:"cost-only"}],
+  calibration: {usd_per_percent:0.625},
+  timeline: [
+    {bucket_epoch:1, by_device:{"cost-only":0.625}}, {bucket_epoch:3601, by_device:{"cost-only":0.625}}
+  ]
+});
+console.log(JSON.stringify({
+  checked, endpoints: full.lines.map(line => line.cumulative.at(-1)),
+  partial: partial.lines.map(line => line.cumulative)
+}));
+"""
+        result = subprocess.run(
+            ["node"], input=functions + "const demo = " + json.dumps(build_demo_summary()) + ";\n" + checks,
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), {
+            "checked": 325,
+            "endpoints": [27.4, 22.6, 16.4, 6.6],
+            "partial": [[None, 7], [1, 2]],
+        })
 
     def test_secondary_details_start_closed(self):
         page = Page(render_dashboard_html())

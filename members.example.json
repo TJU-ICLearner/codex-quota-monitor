@@ -1,0 +1,7 @@
+{
+  "default_limit_percent": 25.0,
+  "members": {
+    "desktop-win-01": {"display_name": "林工-Win台式机", "limit_percent": 25.0},
+    "desktop-win-02": {"display_name": "陈工-Win工作站", "limit_percent": 25.0}
+  }
+}

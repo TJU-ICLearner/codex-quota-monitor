@@ -1,0 +1,10 @@
+name = "codex-quota-monitor"
+main = "worker.js"
+compatibility_date = "2025-04-01"
+
+[[kv_namespaces]]
+binding = "QUOTA_KV"
+id = "27ebf5a4b82541aa8af81768742823a8"
+
+[vars]
+MEMBER_LIMIT_PERCENT = "25"

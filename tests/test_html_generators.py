@@ -1,0 +1,273 @@
+"""Contract tests for the standalone dashboard and product introduction."""
+
+import json
+import re
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+from codex_quota.dashboard import build_demo_summary, render_dashboard_html, write_dashboard_html
+from codex_quota.intro import render_intro_html, write_intro_html
+
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+
+
+class Page(HTMLParser):
+    """Read the embedded payload and assets through HTML's raw-text rules."""
+
+    def __init__(self, document):
+        super().__init__()
+        self.declarations = []
+        self.tags = []
+        self.ids = set()
+        self.styles = []
+        self.scripts = []
+        self.payload = None
+        self._content = None
+        self.feed(document)
+        self.close()
+
+    def handle_decl(self, declaration):
+        self.declarations.append(declaration)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.tags.append((tag, attrs))
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if tag in ("style", "script"):
+            self._content = []
+
+    def handle_data(self, data):
+        if self._content is not None:
+            self._content.append(data)
+
+    def handle_endtag(self, tag):
+        if self._content is None:
+            return
+        if tag == "style":
+            self.styles.append("".join(self._content))
+        elif tag == "script":
+            self.scripts.append("".join(self._content))
+            if self.scripts[-1].startswith("{"):
+                self.payload = json.loads(self.scripts[-1])
+        else:
+            return
+        self._content = None
+
+
+class HtmlGeneratorsTests(unittest.TestCase):
+    def assertStandalonePage(self, document):
+        self.assertTrue(document.startswith("<!DOCTYPE html>"))
+        self.assertTrue(document.rstrip().endswith("</html>"))
+        self.assertLess(len(document.encode("utf-8")), 250_000)
+        page = Page(document)
+        self.assertEqual(page.declarations, ["DOCTYPE html"])
+        self.assertEqual([attrs["lang"] for tag, attrs in page.tags if tag == "html"], ["zh-CN"])
+        self.assertIn("cqm-data", page.ids)
+        self.assertIn("svg", {tag for tag, _ in page.tags})
+        self.assertEqual(len(page.scripts), 2)
+        self.assertIsInstance(page.payload, dict)
+        for tag, attrs in page.tags:
+            with self.subTest(tag=tag, attrs=attrs):
+                if tag in ("script", "img", "iframe", "video", "audio", "source", "image", "use"):
+                    self.assertNotIn("src", attrs)
+                    self.assertNotIn("srcset", attrs)
+                if tag in ("link", "image", "use"):
+                    self.assertNotIn("href", attrs)
+                    self.assertNotIn("xlink:href", attrs)
+        for reference in ('<script src="http', '<link href="http', "fonts.googleapis.com",
+                          "cdn.jsdelivr.net", "unpkg.com"):
+            self.assertNotIn(reference, document.lower())
+        css = "".join(page.styles)
+        self.assertNotIn("100vh", css)
+        self.assertNotRegex(css, r"(?i)@import\b|url\(\s*['\"]?(?:https?:)?//")
+        self.assertNotRegex(css, r"(?<![\w-])--(?:background|foreground|card|border)\s*:")
+        self.assertRegex(css, r"var\(--background,")
+        self.assertRegex(css, r"var\(--foreground,")
+        for selector in ("html", "body", r"\.cqm-page"):
+            blocks = re.findall(r"(?m)^\s*" + selector + r"\s*\{([^}]+)\}", css)
+            for block in blocks:
+                self.assertNotRegex(block, r"\bmax-width\s*:|margin[^;]*\bauto\b")
+        return page
+
+    def test_dashboard_is_an_offline_orca_compatible_html5_page(self):
+        page = self.assertStandalonePage(render_dashboard_html())
+        self.assertIsNone(page.payload["api_url"])
+        self.assertEqual(page.payload["summary"], build_demo_summary())
+        self.assertTrue({"file", "weekly-bar", "member-rows", "device-rows", "model-bars", "timeline"} <= page.ids)
+
+    def test_intro_is_an_offline_orca_compatible_html5_page(self):
+        page = self.assertStandalonePage(render_intro_html())
+        self.assertTrue(page.payload["is_demo"])
+        self.assertEqual(len(page.payload["devices"]), 4)
+        self.assertTrue({"preview-bar", "sim-limit", "sim-members", "architecture-svg-title",
+                         "guide-macos", "guide-linux", "guide-windows"} <= page.ids)
+
+    def test_dashboard_escapes_embedded_json_and_custom_title(self):
+        payload = "</script><img src=x onerror=1>"
+        summary = build_demo_summary()
+        summary["devices"][0]["member_name"] = payload
+        summary["devices"][0]["display_name"] = payload
+        summary["alerts"][0]["message"] = "</ScRiPt><svg onload=1>&"
+        document = render_dashboard_html(summary, api_url="/api/summary", title=payload)
+        page = self.assertStandalonePage(document)
+        self.assertNotIn("</script><img", document.lower())
+        self.assertNotIn("</script><svg", document.lower())
+        self.assertIn("&lt;/script&gt;&lt;img", document)
+        self.assertIn(r"\u003c/script\u003e", document)
+        self.assertEqual(page.payload["summary"]["devices"][0]["display_name"], payload)
+        self.assertEqual(page.payload["summary"]["devices"][0]["member_name"], payload)
+        self.assertEqual(page.payload["summary"]["alerts"], summary["alerts"])
+        self.assertEqual(page.payload["api_url"], "/api/summary")
+
+    def test_dashboard_with_empty_devices(self):
+        summary = {
+            "schema_version": "1.0", "devices": [], "models": [], "timeline": [],
+            "account": {"secondary_used_percent": 0, "residual_quota_points": None},
+            "calibration": {"status": "uncalibrated"},
+        }
+        page = self.assertStandalonePage(render_dashboard_html(summary))
+        self.assertEqual(page.payload["summary"], summary)
+        self.assertTrue({"no-devices", "no-models", "donut"} <= page.ids)
+
+    def test_dashboard_with_one_uncalibrated_device(self):
+        summary = build_demo_summary()
+        summary["devices"] = summary["devices"][:1]
+        summary["account"]["residual_quota_points"] = None
+        summary["account"]["residual_share_of_used_percent"] = None
+        summary["calibration"] = {"status": "uncalibrated", "usd_per_percent": None}
+        page = self.assertStandalonePage(render_dashboard_html(summary))
+        current = page.payload["summary"]
+        self.assertEqual(len(current["devices"]), 1)
+        self.assertEqual(current["calibration"]["status"], "uncalibrated")
+        self.assertIsNone(current["account"]["residual_quota_points"])
+
+    def test_dashboard_with_calibrated_devices_and_all_alert_levels(self):
+        summary = build_demo_summary()
+        summary["alerts"].extend([
+            {"level": "warning", "code": "WARN", "message": "本周额度预警"},
+            {"level": "critical", "code": "CRIT", "message": "周额度即将用尽"},
+        ])
+        page = self.assertStandalonePage(render_dashboard_html(summary))
+        current = page.payload["summary"]
+        self.assertEqual(current["calibration"]["status"], "calibrated")
+        self.assertEqual([alert["level"] for alert in current["alerts"]], ["critical", "warning", "warning", "info", "warning", "critical"])
+        self.assertEqual(len(current["devices"]), 4)
+        self.assertTrue(any(row["is_fallback"] for row in current["models"]))
+        self.assertTrue(any(len(bucket["by_device"]) > 1 for bucket in current["timeline"]))
+        attributed = sum(device["quota_points_used"] for device in current["devices"])
+        self.assertAlmostEqual(attributed + current["account"]["residual_quota_points"],
+                               current["account"]["secondary_used_percent"], places=2)
+        self.assertAlmostEqual(sum(bucket["total_cost_usd"] for bucket in current["timeline"]),
+                               current["account"]["total_monitored_cost_usd"])
+
+    def test_demo_models_four_independent_members_at_different_states(self):
+        summary = build_demo_summary()
+        members = summary["devices"]
+        self.assertEqual([member["member_name"] for member in members], [
+            "林工-Win台式机", "陈工-Win工作站", "王工-Mac主力", "周工-Win笔记本",
+        ])
+        self.assertEqual([member["os"] for member in members], ["Windows", "Windows", "Darwin", "Windows"])
+        self.assertEqual(len({member["id"] for member in members}), 4)
+        self.assertEqual([member["quota_points_used"] for member in members], [27.4, 22.6, 16.4, 6.6])
+        self.assertEqual([member["limit_status"] for member in members], ["exceeded", "approaching", "ok", "ok"])
+        self.assertAlmostEqual(members[1]["daily_budget_to_limit"], 0.96)
+        self.assertEqual(round(members[2]["projected_quota_points"], 1), 25.5)
+        self.assertTrue(members[2]["will_exceed_at_current_pace"])
+        self.assertFalse(members[3]["will_exceed_at_current_pace"])
+        self.assertEqual(summary["window"]["elapsed_days"], 4.5)
+        self.assertEqual(summary["window"]["remaining_days"], 2.5)
+        self.assertEqual(summary["account"]["secondary_used_percent"], 78.0)
+        self.assertEqual(summary["account"]["residual_quota_points"], 5.0)
+        self.assertTrue({
+            "MEMBER_QUOTA_EXCEEDED", "MEMBER_QUOTA_NEAR_LIMIT", "MEMBER_PACE_WARNING"
+        } <= {alert["code"] for alert in summary["alerts"]})
+
+    def test_member_red_line_heat_and_broadcast_contract(self):
+        document = render_dashboard_html()
+        page = self.assertStandalonePage(document)
+        fields = {attrs.get("id"): attrs for tag, attrs in page.tags if tag == "input"}
+        self.assertEqual(fields["member-limit"]["value"], "25")
+        self.assertEqual((fields["member-limit"]["min"], fields["member-limit"]["max"]), ("5", "100"))
+        self.assertIn("25% 警告红线", document)
+        self.assertTrue({"copy-broadcast", "broadcast-status", "broadcast-fallback"} <= page.ids)
+        self.assertIn("border-left: 2px dashed", "".join(page.styles))
+        script = page.scripts[-1]
+        for feature in (
+            "function getMemberHeat(usedPct, limitPct)", "usedPct / Math.max(1, limitPct)",
+            "Math.max(35, plan.limit * 1.4, maxUsed + 4)", "data-member-red-line",
+            "linear-gradient(90deg, #f97316 0%, #ef4444 50%, #b91c1c 100%)",
+            "function groupBroadcast()", "navigator.clipboard.writeText(text)", "fallback.select()",
+        ):
+            self.assertIn(feature, script)
+        for color in ("🔴", "🟠", "🟡", "🟢", "⚪"):
+            self.assertIn(color, script)
+
+    def test_secondary_details_start_closed(self):
+        page = Page(render_dashboard_html())
+        details = [attrs for tag, attrs in page.tags if tag == "details"]
+        self.assertEqual([attrs["id"] for attrs in details], ["model-details", "timeline-details"])
+        self.assertTrue(all("open" not in attrs for attrs in details))
+
+    def test_intro_teaches_member_commands_and_has_red_line_simulator(self):
+        document = render_intro_html()
+        page = Page(document)
+        self.assertIn("一台设备对应一名成员", document)
+        self.assertIn("一键复制群播报", document)
+        self.assertIn("report --brief --member-limit 25", document)
+        self.assertIn("--member-name &quot;林工-Win台式机&quot;", document)
+        self.assertIn("--member-name &quot;陈工-Win工作站&quot;", document)
+        self.assertIn("memberTrack(plan, maxUsed)", page.scripts[-1])
+        self.assertEqual(
+            [member["member_name"] for member in page.payload["devices"]],
+            [member["member_name"] for member in build_demo_summary()["devices"]],
+        )
+
+    def test_api_only_dashboard_starts_without_sample_metrics(self):
+        page = self.assertStandalonePage(render_dashboard_html(api_url="/api/summary"))
+        self.assertTrue(page.payload["auto_refresh"])
+        self.assertEqual(page.payload["api_url"], "/api/summary")
+        self.assertEqual(page.payload["summary"], {"account": {}, "devices": []})
+
+    def test_intro_uses_provided_summary_and_excludes_unused_metadata(self):
+        summary = build_demo_summary()
+        summary["is_demo"] = False
+        summary["account"]["secondary_used_percent"] = 43.7
+        summary["account"]["account_fingerprints"] = ["sha256:example-private"]
+        summary["devices"][0]["display_name"] = "</script><img src=x onerror=1>"
+        document = render_intro_html(summary)
+        page = self.assertStandalonePage(document)
+        self.assertNotIn("sha256:example-private", document)
+        self.assertNotIn("</script><img", document.lower())
+        self.assertFalse(page.payload["is_demo"])
+        self.assertEqual(page.payload["account"]["secondary_used_percent"], 43.7)
+        self.assertEqual(page.payload["devices"][0]["display_name"], summary["devices"][0]["display_name"])
+
+    def test_writers_create_utf8_html_at_the_requested_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dashboard_path = Path(directory) / "dashboard" / "snapshot.html"
+            intro_path = Path(directory) / "intro" / "index.html"
+            summary = build_demo_summary()
+            self.assertEqual(write_dashboard_html(str(dashboard_path), summary=summary), dashboard_path)
+            self.assertEqual(write_intro_html(intro_path, sample_summary=summary), intro_path)
+            self.assertEqual(dashboard_path.read_text("utf-8"), render_dashboard_html(summary))
+            self.assertEqual(intro_path.read_text("utf-8"), render_intro_html(summary))
+
+    def test_checked_in_samples_are_current_and_orca_compatible(self):
+        for filename, expected in (
+            ("intro.html", render_intro_html()),
+            ("dashboard.sample.html", render_dashboard_html(build_demo_summary())),
+        ):
+            with self.subTest(filename=filename):
+                path = DOCS / filename
+                self.assertTrue(path.is_file())
+                document = path.read_text(encoding="utf-8")
+                self.assertStandalonePage(document)
+                self.assertEqual(document, expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

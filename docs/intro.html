@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex Quota Monitor · 成员周额度监控工具</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --cqm-page-default: #f1f5f8;
+  --cqm-text-default: #10253a;
+  --cqm-card-default: #fff;
+  --cqm-border-default: #d6e0e8;
+  --cqm-surface: var(--card, var(--cqm-card-default));
+  --cqm-line: var(--border, var(--cqm-border-default));
+  --cqm-ink: var(--foreground, var(--cqm-text-default));
+  --cqm-muted: color-mix(in srgb, var(--cqm-ink) 70%, transparent);
+  --cqm-accent: #087f72;
+  --cqm-accent-ink: #08675f;
+  --cqm-accent-bg: #e2f5f0;
+  --cqm-series-a: #0d8777;
+  --cqm-series-b: #4266c5;
+  --cqm-series-c: #8055ae;
+  --cqm-residual: #b56a19;
+  --cqm-unknown: #8799aa;
+  --cqm-remaining: #dfe7ef;
+  --cqm-solo: #08675f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cqm-page-default: #101a25;
+    --cqm-text-default: #eff5fb;
+    --cqm-card-default: #172536;
+    --cqm-border-default: #34475b;
+    --cqm-accent-ink: #68d9c4;
+    --cqm-accent-bg: #173e3d;
+    --cqm-series-a: #44bda7;
+    --cqm-series-b: #7597f1;
+    --cqm-series-c: #ad85de;
+    --cqm-residual: #e1a05d;
+    --cqm-unknown: #8c9fb1;
+    --cqm-remaining: #34475b;
+    --cqm-solo: #68d9c4;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--background, var(--cqm-page-default));
+  color: var(--cqm-ink);
+  font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+button, input { font: inherit; }
+button, .cqm-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  color: inherit; background: var(--cqm-surface); border: 1px solid var(--cqm-line);
+  border-radius: 8px; padding: 8px 13px; font-weight: 650; cursor: pointer;
+  text-decoration: none;
+}
+button:hover, .cqm-button:hover { border-color: var(--cqm-accent); }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 2px solid var(--cqm-series-b); outline-offset: 3px; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+h2 { font-size: 19px; line-height: 1.3; }
+h3 { font-size: 15px; line-height: 1.4; }
+.cqm-page { padding: clamp(12px, 2.2vw, 28px); }
+.cqm-panel {
+  background: var(--cqm-surface); border: 1px solid var(--cqm-line);
+  border-radius: 13px; min-width: 0; padding: clamp(13px, 1.8vw, 21px);
+}
+.cqm-muted { color: var(--cqm-muted); }
+.cqm-number { font-variant-numeric: tabular-nums; }
+.cqm-badge {
+  display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+  border: 1px solid var(--cqm-line); border-radius: 999px;
+  padding: 2px 8px; font-size: 11px; line-height: 1.6; font-weight: 700;
+}
+.cqm-chip {
+  background: color-mix(in srgb, var(--cqm-accent) 13%, var(--cqm-surface));
+  border-color: color-mix(in srgb, var(--cqm-accent) 38%, var(--cqm-line));
+}
+.cqm-bar { display: flex; height: 12px; border-radius: 5px; overflow: hidden; background: var(--cqm-remaining); }
+.cqm-bar span { height: 100%; }
+.cqm-key { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 2px; }
+.cqm-code { font: .94em/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.cqm-scroll { overflow-x: auto; }
+.cqm-empty { padding: 18px 0; color: var(--cqm-muted); }
+.cqm-member-track {
+  position: relative; padding-top: 22px; min-width: 0; --cqm-member-line: #b91c1c;
+}
+.cqm-member-rail { height: 12px; border-radius: 4px; background: var(--cqm-remaining); overflow: hidden; }
+.cqm-member-fill { height: 100%; border-radius: 4px; }
+.cqm-red-marker {
+  position: absolute; inset-block: 18px -4px; left: var(--cqm-red-position);
+  border-left: 2px dashed var(--cqm-member-line); transform: translateX(-50%);
+}
+.cqm-red-label {
+  position: absolute; top: 0; left: clamp(36px, var(--cqm-red-position), calc(100% - 36px));
+  transform: translateX(-50%); white-space: nowrap; font-size: 10px; line-height: 1.4;
+  font-weight: 750; color: var(--cqm-member-line); padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--cqm-member-line) 40%, transparent);
+  border-radius: 999px;
+}
+.cqm-member-badge { background: color-mix(in srgb, var(--cqm-status-color) 9%, var(--cqm-surface)); }
+[data-member-status="exceeded"] { --cqm-status-color: #b91c1c; }
+[data-member-status="approaching"] { --cqm-status-color: #a84a15; }
+[data-member-status="pace"] { --cqm-status-color: #8a590d; }
+[data-member-status="ok"] { --cqm-status-color: var(--cqm-accent-ink); }
+[data-member-status="unknown"] { --cqm-status-color: var(--cqm-muted); }
+.cqm-member-badge[data-member-status] {
+  color: var(--cqm-status-color);
+  border-color: color-mix(in srgb, var(--cqm-status-color) 38%, var(--cqm-line));
+}
+@media (prefers-color-scheme: dark) {
+  .cqm-member-track { --cqm-member-line: #ff9292; }
+  [data-member-status="exceeded"] { --cqm-status-color: #ff9191; }
+  [data-member-status="approaching"] { --cqm-status-color: #ffab7c; }
+  [data-member-status="pace"] { --cqm-status-color: #ffc471; }
+}
+
+
+.cqm-intro { display: grid; grid-template-columns: minmax(0,1fr); gap: clamp(22px, 4vw, 48px); }
+.cqm-hero {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); align-items: center;
+  gap: clamp(20px, 4vw, 48px); padding: clamp(20px, 4vw, 52px); border-radius: 18px;
+  color: #f0fbfb; background: radial-gradient(ellipse at 85% 18%, #164c4b, transparent 57%),
+  repeating-linear-gradient(90deg, #ffffff08 0 1px, transparent 1px 34px),
+  linear-gradient(115deg, #101e30, #123a3d);
+}
+.cqm-brand { display: flex; gap: 9px; align-items: center; color: #a8e4d6; font-weight: 750; font-size: 14px; }
+.cqm-brand svg { width: 27px; height: 27px; }
+.cqm-hero h1 { font-size: clamp(28px, 4.5vw, 58px); line-height: 1.1; letter-spacing: -.06em; margin-top: 13px; text-wrap: balance; }
+.cqm-tagline { color: #c7dedb; font-size: clamp(14px, 1.7vw, 20px); margin: 15px 0 18px; }
+.cqm-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.cqm-hero .cqm-badge { color: #ddf3f0; border-color: #528483; background: #ffffff09; }
+.cqm-preview { --cqm-remaining: #3b555d; align-self: stretch; min-width: 0; border: 1px solid #528483; border-radius: 14px; padding: clamp(13px, 2.2vw, 24px); background: #0e252ae6; }
+.cqm-preview-header, .cqm-preview-metric { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.cqm-preview-header h2 { font-size: 14px; }
+.cqm-preview-metric { margin: 9px 0 11px; }
+.cqm-preview-metric strong { font-size: clamp(27px, 4.5vw, 49px); line-height: 1.12; letter-spacing: -.065em; }
+.cqm-preview-caption, .cqm-chart-caption { font-size: 12px; }
+.cqm-preview-caption, .cqm-preview small { color: #bfdad7; }
+.cqm-preview .cqm-bar { background: #3b555d; }
+.cqm-preview .cqm-key { box-shadow: 0 0 0 1px #ffffff24; }
+.cqm-preview-legend { display: grid; gap: 5px; margin-top: 11px; font-size: 12px; }
+.cqm-legend-row, .cqm-labeled-key { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.cqm-legend-row { justify-content: space-between; }
+.cqm-legend-row strong { white-space: nowrap; }
+.cqm-labeled-key { overflow-wrap: anywhere; }
+.cqm-labeled-key .cqm-key { align-self: center; }
+.cqm-section-head { display: grid; gap: 6px; margin-bottom: 13px; }
+.cqm-section-head h2 { font-size: clamp(21px, 3.1vw, 32px); letter-spacing: -.03em; }
+.cqm-grid-3, .cqm-grid-2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.cqm-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cqm-pain { display: grid; align-content: start; gap: 9px; }
+.cqm-pain p { color: var(--cqm-muted); }
+.cqm-pain svg { display: block; width: 100%; height: 74px; color: var(--cqm-ink); }
+.cqm-pain text { fill: var(--cqm-ink); font: 11px system-ui, sans-serif; }
+.cqm-baseline { stroke: var(--cqm-line); }
+.cqm-algorithm { min-width: 0; }
+.cqm-formulas { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; align-content: start; }
+.cqm-formula { display: grid; gap: 5px; align-content: start; }
+.cqm-equation { background: var(--background, var(--cqm-page-default)); padding: 8px 10px; border-radius: 6px; overflow-wrap: anywhere; }
+.cqm-equation code { line-height: 1.85; }
+.cqm-formula p, .cqm-simulator p { color: var(--cqm-muted); font-size: 12px; }
+.cqm-simulator { display: grid; gap: 12px; align-content: start; }
+.cqm-controls { display: grid; gap: 8px; }
+.cqm-slider { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(65px, 40%) 52px; gap: 6px; font-size: 12px; }
+.cqm-slider input { width: 100%; min-width: 0; margin: 0; accent-color: var(--cqm-accent); cursor: pointer; }
+.cqm-slider output { text-align: right; }
+.cqm-sim-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.cqm-sim-limit { width: min(100%, 520px); }
+.cqm-sim-member {
+  min-width: 0; padding: 9px 11px; border: 1px solid var(--cqm-line); border-radius: 8px;
+}
+.cqm-sim-member[data-member-status="exceeded"] {
+  border-left: 3px solid #ef4444; background: rgba(239, 68, 68, 0.09);
+}
+.cqm-sim-member-note { display: flex; gap: 5px; align-items: baseline; flex-wrap: wrap; margin-top: 7px; }
+.cqm-sim-member .cqm-slider span { overflow-wrap: anywhere; }
+.cqm-simulator .cqm-section-head { margin-bottom: 0; }
+.cqm-diagram { display: block; width: 100%; min-width: 770px; }
+.cqm-diagram .node { fill: var(--cqm-surface); stroke: var(--cqm-line); stroke-width: 1.3; }
+.cqm-diagram .sync-node { fill: color-mix(in srgb, var(--cqm-accent) 9%, var(--cqm-surface)); }
+.cqm-diagram .connector { fill: none; stroke: var(--cqm-accent); stroke-width: 1.7; }
+.cqm-diagram .arrow { fill: var(--cqm-accent); }
+.cqm-diagram .title { fill: var(--cqm-ink); font: 700 15px system-ui, sans-serif; }
+.cqm-diagram .caption { fill: var(--cqm-muted); font: 12px system-ui, sans-serif; }
+.cqm-diagram .icon { fill: none; stroke: var(--cqm-accent); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cqm-privacy { border-top: 3px solid var(--cqm-privacy-color); }
+.cqm-privacy.ok { --cqm-privacy-color: var(--cqm-series-a); }
+.cqm-privacy.restricted { --cqm-privacy-color: #b75f69; }
+.cqm-privacy ul { margin: 7px 0 0; padding-inline-start: 19px; }
+.cqm-privacy li { margin: 3px 0; }
+.cqm-privacy p { margin-top: 7px; font-size: 12px; }
+.cqm-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cqm-tabs button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--cqm-accent) 15%, var(--cqm-surface));
+  border-color: var(--cqm-accent); box-shadow: inset 0 -2px var(--cqm-accent);
+}
+.cqm-steps { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.cqm-step h3 { margin-bottom: 7px; }
+.cqm-step p { color: var(--cqm-muted); font-size: 12px; margin-top: 7px; }
+.cqm-step h4 { font-size: 12px; margin: 0 0 4px; }
+.cqm-codebox { display: flex; flex-wrap: wrap; gap: 5px; align-items: flex-start; min-width: 0; border-radius: 7px; background: var(--background, var(--cqm-page-default)); padding: 7px; }
+.cqm-codebox pre { flex: 1 1 190px; min-width: 0; margin: 0; padding: 3px; overflow-x: auto; }
+.cqm-codebox button { margin-inline-start: auto; padding: 4px 7px; font-size: 11px; }
+.cqm-copy-status { min-height: 1.5em; margin-top: 5px; font-size: 12px; color: var(--cqm-muted); }
+@media (max-width: 760px) {
+  .cqm-hero, .cqm-formulas { grid-template-columns: minmax(0,1fr); }
+  .cqm-preview { align-self: auto; }
+}
+@media (max-width: 560px) {
+  .cqm-grid-3, .cqm-grid-2, .cqm-sim-grid { grid-template-columns: minmax(0,1fr); }
+  .cqm-slider { grid-template-columns: minmax(0,1fr) minmax(55px,35%) 45px; }
+}
+</style>
+</head>
+<body>
+
+<main class="cqm-page cqm-intro">
+  <header class="cqm-hero">
+    <div>
+      <p class="cqm-brand">
+        <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="24" height="24" rx="7"/><path d="M7 19h14M8 16l4-5 4 3 4-7m-3 0h3v3"/></svg>
+        Codex Quota Monitor
+      </p>
+      <h1>同一账号，按成员独立分账</h1>
+      <p class="cqm-tagline">一台设备对应一名成员。三台 Windows 和一台 Mac 同时运行，每个人用了多少、离红线多远，一眼就能看清。</p>
+      <div class="cqm-badges">
+        <span class="cqm-badge">Python 3 零依赖</span><span class="cqm-badge">macOS / Linux / Windows</span>
+        <span class="cqm-badge">25% 成员红线</span><span class="cqm-badge">渐变标红与节奏预警</span>
+        <span class="cqm-badge">一键复制群播报</span>
+        <span class="cqm-badge">零正文隐私红线</span>
+      </div>
+    </div>
+    <section class="cqm-preview cqm-number" aria-labelledby="preview-title">
+      <header class="cqm-preview-header">
+        <h2 id="preview-title">实测效果预览</h2><span class="cqm-badge" id="preview-source"></span>
+      </header>
+      <div class="cqm-preview-metric"><strong id="preview-percent">—</strong><span class="cqm-preview-caption">账号周额度已用</span></div>
+      <div class="cqm-bar" id="preview-bar"></div>
+      <div class="cqm-preview-legend" id="preview-legend"></div>
+      <small id="preview-note"></small>
+      <noscript><p>启用 JavaScript 以查看汇总预览。</p></noscript>
+    </section>
+  </header>
+
+  <section aria-labelledby="pain-title">
+    <header class="cqm-section-head"><h2 id="pain-title">为什么不能直接看单机增幅或裸 Token？</h2></header>
+    <div class="cqm-grid-3">
+      <article class="cqm-panel cqm-pain">
+        <h3>并发串账</h3>
+        <svg aria-hidden="true" viewBox="0 0 215 66" preserveAspectRatio="xMinYMid meet">
+          <path class="cqm-baseline" d="M0 54h208" fill="none"/>
+          <path d="M5 50h56q18 0 33-13l21-17q17-12 37-12h55" fill="none" stroke="var(--cqm-series-a)" stroke-width="2.6"/>
+          <path d="M57 57l13-8 22 1 22-9 16 2 18-7" fill="none" stroke="var(--cqm-series-b)" stroke-width="2"/>
+          <circle cx="43" cy="50" r="3.5" fill="var(--cqm-series-a)"/><circle cx="168" cy="8" r="3.5" fill="var(--cqm-series-a)"/>
+          <text x="25" y="39">20%</text><text x="181" y="25">38%</text>
+        </svg>
+        <p>两台 Windows 工作机同时运行，官方 <code class="cqm-code">secondary.used_percent</code> 从 20% 跳到 38%。两台设备看到的是同一个账号的变化，单台日志无法独立归因。</p>
+      </article>
+      <article class="cqm-panel cqm-pain">
+        <h3>裸 Token 失真</h3>
+        <svg aria-hidden="true" viewBox="0 0 215 66" preserveAspectRatio="xMinYMid meet">
+          <text x="0" y="13">缓存输入</text><rect x="63" y="5" width="5" height="9" rx="2" fill="var(--cqm-series-a)"/>
+          <text x="0" y="34">未命中输入</text><rect x="63" y="25" width="33" height="9" rx="2" fill="var(--cqm-series-b)"/>
+          <text x="0" y="55">输出</text><rect x="63" y="46" width="105" height="9" rx="2" fill="var(--cqm-series-c)"/>
+        </svg>
+        <p>以 GPT‑5.4 的权重为例，未命中输入和输出的单位成本分别是缓存输入的 10 倍和 60 倍。裸 Token 总量会掩盖这种差异。</p>
+      </article>
+      <article class="cqm-panel cqm-pain">
+        <h3>网页 / 手机端黑盒</h3>
+        <svg aria-hidden="true" viewBox="0 0 215 66" preserveAspectRatio="xMinYMid meet" fill="none" stroke="var(--cqm-residual)" stroke-width="1.7" stroke-linejoin="round">
+          <rect x="1" y="9" width="82" height="42" rx="4"/><path d="M1 19h82M26 57h34m-25-6v6m16-6v6"/>
+          <rect x="102" y="3" width="30" height="54" rx="5"/><path d="M111 49h12m22-18h42" stroke-dasharray="4 4"/>
+          <circle cx="200" cy="31" r="11"/><path d="M193 38l14-14"/>
+        </svg>
+        <p>ChatGPT Web / iOS App 的活动不会写入本地 Codex 会话日志。这部分用量与其他未采集活动一起体现在校准后的残差里。</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="algorithm-title">
+    <header class="cqm-section-head"><h2 id="algorithm-title">周额度如何分到每名成员</h2></header>
+    <div class="cqm-algorithm">
+      <div class="cqm-panel cqm-formulas">
+        <article class="cqm-formula">
+          <h3>计算成员的加权成本</h3>
+          <div class="cqm-equation"><code class="cqm-code">C<sub>i</sub> = ∑ (Uncached&nbsp;In × P<sub>in</sub> + Cached&nbsp;In × P<sub>cache</sub> + Output × P<sub>out</sub>)</code></div>
+          <p>按模型和 Token 类型换算为等价成本，用作成员之间的分摊权重。</p>
+        </article>
+        <article class="cqm-formula">
+          <h3>按成本占比拆分并发用量</h3>
+          <div class="cqm-equation"><code class="cqm-code">U<sub>i</sub> = U<sub>monitored</sub> × C<sub>i</sub> / ∑<sub>j</sub> C<sub>j</sub></code></div>
+          <p>每名成员分到已监控周额度中的一部分，单位为账号百分点。</p>
+        </article>
+        <article class="cqm-formula">
+          <h3>用单机独跑窗口校准残差</h3>
+          <div class="cqm-equation"><code class="cqm-code">k = ∑ ΔC<sub>solo</sub> / ∑ ΔU<sub>solo</sub><br>U<sub>residual</sub> = max(0, U<sub>total</sub> − ∑ C<sub>j</sub> / k)</code></div>
+          <p>用已观察到的官方额度增量拟合 k。残差包含所有未监控来源，也可能包含估算误差。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="cqm-panel cqm-simulator" aria-labelledby="sim-title">
+    <header class="cqm-section-head">
+      <h2 id="sim-title">交互式成员红线模拟器</h2>
+      <p>拖动成员的周额度用量或调整红线，查看用量怎样从冷绿过渡到琥珀、橙红和深红。模拟按已过 4.5 天的节奏推算全周。</p>
+    </header>
+    <label class="cqm-slider cqm-sim-limit" for="sim-limit">
+      <span>单成员警告红线 (%)</span>
+      <input id="sim-limit" type="range" min="5" max="100" step="1" value="25">
+      <output for="sim-limit" id="sim-limit-value">25%</output>
+    </label>
+    <div class="cqm-sim-grid" id="sim-members"></div>
+    <p id="sim-note" aria-live="polite"></p>
+    <p>实际看板可一键复制群播报，包含账号总量、重置倒计时、各成员状态和 Web / App 残差。</p>
+  </section>
+
+  <section aria-labelledby="architecture-title">
+    <header class="cqm-section-head"><h2 id="architecture-title">从本机日志到汇总看板</h2></header>
+    <div class="cqm-panel cqm-scroll" tabindex="0" aria-label="系统架构图，可横向滚动">
+      <svg class="cqm-diagram" viewBox="0 0 1100 242" role="img" aria-labelledby="architecture-svg-title architecture-svg-desc">
+        <title id="architecture-svg-title">Codex Quota Monitor 数据流</title>
+        <desc id="architecture-svg-desc">多台设备的 Codex CLI 或 IDE 写入会话日志。采集器去重并保留数值元数据，通过共享目录或 HTTP 同步，汇总校准后输出终端报表、离线看板和高水位预警。</desc>
+        <defs><marker id="cqm-arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path class="arrow" d="M0 0l9 4.5L0 9z"/></marker></defs>
+        <path class="connector" marker-end="url(#cqm-arrow)" d="M182 121h38"/>
+        <path class="connector" marker-end="url(#cqm-arrow)" d="M387 121h19q10 0 10-10V63q0-10 10-10h16"/>
+        <path class="connector" marker-end="url(#cqm-arrow)" d="M387 121h19q10 0 10 10v48q0 10 10 10h16"/>
+        <path class="connector" marker-end="url(#cqm-arrow)" d="M641 53h18q10 0 10 10v48q0 10 10 10h16"/>
+        <path class="connector" marker-end="url(#cqm-arrow)" d="M641 189h18q10 0 10-10v-48q0-10 10-10h16"/>
+        <path class="connector" marker-end="url(#cqm-arrow)" d="M853 121h39"/>
+        <rect class="node" x="3" y="58" width="179" height="126" rx="12"/>
+        <g class="icon" transform="translate(18 73)"><rect x="0" y="0" width="23" height="15" rx="3"/><path d="m5 5 3 3-3 3m6 0h6"/></g>
+        <text class="title" x="18" y="112">Codex CLI / IDE</text>
+        <text class="caption" x="18" y="135">macOS / Linux / Windows</text>
+        <text class="caption" x="18" y="156">~/.codex/sessions/</text>
+        <text class="caption" x="18" y="173">递归读取 *.jsonl</text>
+        <rect class="node" x="220" y="58" width="167" height="126" rx="12"/>
+        <g class="icon" transform="translate(235 73)"><path d="M0 0h23l-8 8v6l-7 3V8z"/></g>
+        <text class="title" x="235" y="112">本机采集器</text>
+        <text class="caption" x="235" y="135">只读数值、去重</text>
+        <text class="caption" x="235" y="156">零正文提取</text>
+        <rect class="node sync-node" x="442" y="8" width="199" height="90" rx="12"/>
+        <g class="icon" transform="translate(456 25)"><path d="M0 3h8l3 3h13v12H0z"/></g>
+        <text class="title" x="487" y="41">共享目录</text>
+        <text class="caption" x="456" y="66">iCloud / Syncthing / Dropbox</text>
+        <text class="caption" x="456" y="84">Git / SMB</text>
+        <rect class="node sync-node" x="442" y="144" width="199" height="90" rx="12"/>
+        <g class="icon" transform="translate(456 162)"><rect x="0" y="0" width="22" height="7" rx="2"/><rect x="0" y="10" width="22" height="7" rx="2"/><path d="M4 3.5h1m-1 10h1"/></g>
+        <text class="title" x="487" y="177">HTTP 汇总服务</text>
+        <text class="caption" x="456" y="204">内置 serve 接收设备快照</text>
+        <rect class="node" x="695" y="58" width="158" height="126" rx="12"/>
+        <g class="icon" transform="translate(710 73)"><path d="M0 16h24M2 13l6-5 6 2 8-9m-5 0h5v5"/></g>
+        <text class="title" x="710" y="112">汇总与校准</text>
+        <text class="caption" x="710" y="135">对齐账号周窗口</text>
+        <text class="caption" x="710" y="156">单机区间拟合系数 k</text>
+        <rect class="node" x="892" y="58" width="204" height="126" rx="12"/>
+        <g class="icon" transform="translate(907 73)"><rect x="0" y="1" width="23" height="15" rx="3"/><path d="M5 11l4-4 4 3 5-6"/></g>
+        <text class="title" x="907" y="112">CLI 终端报表</text>
+        <text class="caption" x="907" y="135">离线交互看板 dashboard.html</text>
+        <text class="caption" x="907" y="156">高水位预警</text>
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="privacy-title">
+    <header class="cqm-section-head"><h2 id="privacy-title">快照的隐私边界</h2></header>
+    <div class="cqm-grid-2">
+      <article class="cqm-panel cqm-privacy ok">
+        <h3>仅采集的最小元数据</h3>
+        <ul><li>数值 Token 统计、模型名、时间戳</li><li>官方 <code class="cqm-code">rate_limits</code> 百分比</li><li>匿名设备名与脱敏哈希</li></ul>
+      </article>
+      <article class="cqm-panel cqm-privacy restricted">
+        <h3>快照、传输和报表中都不包含</h3>
+        <ul><li>对话提示词、代码片段、工具输出</li><li>项目本地路径 <code class="cqm-code">cwd</code></li><li>原始账号 ID、API Key</li></ul>
+        <p>采集器跳过会话正文，原始账号标识仅用于在本机计算脱敏指纹。</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="start-title">
+    <header class="cqm-section-head"><h2 id="start-title">三步快速上手</h2><p class="cqm-muted">在项目目录运行命令。每台设备使用独立成员名。多台 Windows 也分别采集、同步和出报。</p></header>
+    <div class="cqm-tabs" role="tablist" aria-label="操作系统">
+      <button type="button" id="tab-macos" role="tab" aria-selected="true" aria-controls="guide-macos" data-os="macos">macOS (launchd)</button>
+      <button type="button" id="tab-linux" role="tab" aria-selected="false" aria-controls="guide-linux" data-os="linux" tabindex="-1">Linux (cron)</button>
+      <button type="button" id="tab-windows" role="tab" aria-selected="false" aria-controls="guide-windows" data-os="windows" tabindex="-1">Windows (Task Scheduler)</button>
+    </div>
+    
+    <div id="guide-macos" role="tabpanel" aria-labelledby="tab-macos" tabindex="0">
+      <ol class="cqm-steps">
+        <li class="cqm-panel cqm-step">
+          <h3>1. 单机采集</h3>
+          <div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;王工-Mac主力&quot; --stdout</code></pre><button type="button" data-copy>复制命令</button></div>
+          <p>启动 Codex 产生用量后运行，终端会打印设备快照。</p>
+        </li>
+        <li class="cqm-panel cqm-step">
+          <h3>2. 多设备同步</h3>
+          <div class="cqm-grid-2">
+            <div><h4>共享目录及定时采集</h4><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;王工-Mac主力&quot; --sync-dir &quot;$HOME/CodexQuotaSync&quot;
+python3 codex_quota_monitor.py schedule --platform macos --member-name &quot;王工-Mac主力&quot; --sync-dir &quot;$HOME/CodexQuotaSync&quot; --install</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>将 <code class="cqm-code">CodexQuotaSync</code> 改为各设备访问的同一个同步目录。定时配置使用原生任务调度。</p></div>
+            <div><h4>HTTP 汇总</h4><div class="cqm-codebox"><pre><code class="cqm-code"># 汇总机开启服务
+python3 codex_quota_monitor.py serve --host 0.0.0.0 --port 8765 --member-limit 25 --token &quot;YOUR_SYNC_TOKEN&quot;
+# 在每台设备的另一个终端运行
+python3 codex_quota_monitor.py collect --member-name &quot;王工-Mac主力&quot; --server-url &quot;http://HOST:8765&quot; --token &quot;YOUR_SYNC_TOKEN&quot;</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>把 <code class="cqm-code">HOST</code> 换为可信网络内的汇总机地址，并在服务和采集命令中替换同一个上传令牌。</p></div>
+          </div>
+        </li>
+        <li class="cqm-panel cqm-step">
+          <h3>3. 查看报表与看板</h3>
+          <div class="cqm-grid-2">
+            <div><h4>共享目录模式</h4><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py report --brief --member-limit 25 --sync-dir &quot;$HOME/CodexQuotaSync&quot;
+python3 codex_quota_monitor.py dashboard --sync-dir &quot;$HOME/CodexQuotaSync&quot; --member-limit 25 --output dashboard.html
+python3 codex_quota_monitor.py report --sync-dir &quot;$HOME/CodexQuotaSync&quot; --member-limit 25 --json &gt; summary.json</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>在浏览器打开 <code class="cqm-code">dashboard.html</code>。也可用页内文件选择器加载更新后的 <code class="cqm-code">summary.json</code>。</p></div>
+            <div><h4>HTTP 模式</h4><div class="cqm-codebox"><pre><code class="cqm-code"># 浏览器打开 http://HOST:8765/dashboard
+python3 codex_quota_monitor.py dashboard --api-url &quot;http://HOST:8765/api/summary&quot; --output dashboard.html</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>服务页直接显示当前汇总。配置了 API 的本地看板可以手动刷新。</p></div>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <div id="guide-linux" role="tabpanel" aria-labelledby="tab-linux" tabindex="0" hidden>
+      <ol class="cqm-steps">
+        <li class="cqm-panel cqm-step">
+          <h3>1. 单机采集</h3>
+          <div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;赵工-Linux工作站&quot; --stdout</code></pre><button type="button" data-copy>复制命令</button></div>
+          <p>启动 Codex 产生用量后运行，终端会打印设备快照。</p>
+        </li>
+        <li class="cqm-panel cqm-step">
+          <h3>2. 多设备同步</h3>
+          <div class="cqm-grid-2">
+            <div><h4>共享目录及定时采集</h4><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py collect --member-name &quot;赵工-Linux工作站&quot; --sync-dir &quot;$HOME/CodexQuotaSync&quot;
+python3 codex_quota_monitor.py schedule --platform linux --member-name &quot;赵工-Linux工作站&quot; --sync-dir &quot;$HOME/CodexQuotaSync&quot; --write-file
+(crontab -l 2&gt;/dev/null | grep -Fv -- &#x27;# codex-quota-monitor&#x27; || true; cat codex-quota-monitor.cron) | crontab -</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>将 <code class="cqm-code">CodexQuotaSync</code> 改为各设备访问的同一个同步目录。定时配置使用原生任务调度。</p></div>
+            <div><h4>HTTP 汇总</h4><div class="cqm-codebox"><pre><code class="cqm-code"># 汇总机开启服务
+python3 codex_quota_monitor.py serve --host 0.0.0.0 --port 8765 --member-limit 25 --token &quot;YOUR_SYNC_TOKEN&quot;
+# 在每台设备的另一个终端运行
+python3 codex_quota_monitor.py collect --member-name &quot;赵工-Linux工作站&quot; --server-url &quot;http://HOST:8765&quot; --token &quot;YOUR_SYNC_TOKEN&quot;</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>把 <code class="cqm-code">HOST</code> 换为可信网络内的汇总机地址，并在服务和采集命令中替换同一个上传令牌。</p></div>
+          </div>
+        </li>
+        <li class="cqm-panel cqm-step">
+          <h3>3. 查看报表与看板</h3>
+          <div class="cqm-grid-2">
+            <div><h4>共享目录模式</h4><div class="cqm-codebox"><pre><code class="cqm-code">python3 codex_quota_monitor.py report --brief --member-limit 25 --sync-dir &quot;$HOME/CodexQuotaSync&quot;
+python3 codex_quota_monitor.py dashboard --sync-dir &quot;$HOME/CodexQuotaSync&quot; --member-limit 25 --output dashboard.html
+python3 codex_quota_monitor.py report --sync-dir &quot;$HOME/CodexQuotaSync&quot; --member-limit 25 --json &gt; summary.json</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>在浏览器打开 <code class="cqm-code">dashboard.html</code>。也可用页内文件选择器加载更新后的 <code class="cqm-code">summary.json</code>。</p></div>
+            <div><h4>HTTP 模式</h4><div class="cqm-codebox"><pre><code class="cqm-code"># 浏览器打开 http://HOST:8765/dashboard
+python3 codex_quota_monitor.py dashboard --api-url &quot;http://HOST:8765/api/summary&quot; --output dashboard.html</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>服务页直接显示当前汇总。配置了 API 的本地看板可以手动刷新。</p></div>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <div id="guide-windows" role="tabpanel" aria-labelledby="tab-windows" tabindex="0" hidden>
+      <ol class="cqm-steps">
+        <li class="cqm-panel cqm-step">
+          <h3>1. 单机采集</h3>
+          <div class="cqm-codebox"><pre><code class="cqm-code">py -3 codex_quota_monitor.py collect --member-name &quot;林工-Win台式机&quot; --stdout
+# 第二台 Windows 工作机使用不同的成员名
+py -3 codex_quota_monitor.py collect --member-name &quot;陈工-Win工作站&quot; --stdout</code></pre><button type="button" data-copy>复制命令</button></div>
+          <p>启动 Codex 产生用量后运行，终端会打印设备快照。</p>
+        </li>
+        <li class="cqm-panel cqm-step">
+          <h3>2. 多设备同步</h3>
+          <div class="cqm-grid-2">
+            <div><h4>共享目录及定时采集</h4><div class="cqm-codebox"><pre><code class="cqm-code">py -3 codex_quota_monitor.py collect --member-name &quot;林工-Win台式机&quot; --sync-dir &quot;$env:USERPROFILE\CodexQuotaSync&quot;
+py -3 codex_quota_monitor.py schedule --platform windows --member-name &quot;林工-Win台式机&quot; --sync-dir &quot;$env:USERPROFILE\CodexQuotaSync&quot; --write-file
+powershell.exe -NoProfile -File .\codex-quota-monitor.ps1</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>将 <code class="cqm-code">CodexQuotaSync</code> 改为各设备访问的同一个同步目录。定时配置使用原生任务调度。</p></div>
+            <div><h4>HTTP 汇总</h4><div class="cqm-codebox"><pre><code class="cqm-code"># 汇总机开启服务
+py -3 codex_quota_monitor.py serve --host 0.0.0.0 --port 8765 --member-limit 25 --token &quot;YOUR_SYNC_TOKEN&quot;
+# 在每台设备的另一个终端运行
+py -3 codex_quota_monitor.py collect --member-name &quot;林工-Win台式机&quot; --server-url &quot;http://HOST:8765&quot; --token &quot;YOUR_SYNC_TOKEN&quot;</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>把 <code class="cqm-code">HOST</code> 换为可信网络内的汇总机地址，并在服务和采集命令中替换同一个上传令牌。</p></div>
+          </div>
+        </li>
+        <li class="cqm-panel cqm-step">
+          <h3>3. 查看报表与看板</h3>
+          <div class="cqm-grid-2">
+            <div><h4>共享目录模式</h4><div class="cqm-codebox"><pre><code class="cqm-code">py -3 codex_quota_monitor.py report --brief --member-limit 25 --sync-dir &quot;$env:USERPROFILE\CodexQuotaSync&quot;
+py -3 codex_quota_monitor.py dashboard --sync-dir &quot;$env:USERPROFILE\CodexQuotaSync&quot; --member-limit 25 --output dashboard.html
+py -3 codex_quota_monitor.py report --sync-dir &quot;$env:USERPROFILE\CodexQuotaSync&quot; --member-limit 25 --json | Out-File -Encoding utf8 summary.json</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>在浏览器打开 <code class="cqm-code">dashboard.html</code>。也可用页内文件选择器加载更新后的 <code class="cqm-code">summary.json</code>。</p></div>
+            <div><h4>HTTP 模式</h4><div class="cqm-codebox"><pre><code class="cqm-code"># 浏览器打开 http://HOST:8765/dashboard
+py -3 codex_quota_monitor.py dashboard --api-url &quot;http://HOST:8765/api/summary&quot; --output dashboard.html</code></pre><button type="button" data-copy>复制命令</button></div>
+            <p>服务页直接显示当前汇总。配置了 API 的本地看板可以手动刷新。</p></div>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <p id="copy-status" class="cqm-copy-status" role="status"></p>
+    <noscript><p>启用 JavaScript 以切换 Linux 和 Windows 命令。macOS 命令可直接选择复制。</p></noscript>
+  </section>
+</main>
+
+<script type="application/json" id="cqm-data">{"is_demo":true,"account":{"member_limit_percent":25.0,"secondary_used_percent":78.0,"residual_quota_points":5.0,"residual_share_of_used_percent":6.41},"devices":[{"id":"lin-win-desktop","display_name":"林工-Win台式机","member_name":"林工-Win台式机","quota_points_used":27.4,"share_of_used_percent":35.13},{"id":"chen-win-workstation","display_name":"陈工-Win工作站","member_name":"陈工-Win工作站","quota_points_used":22.6,"share_of_used_percent":28.97},{"id":"wang-mac-main","display_name":"王工-Mac主力","member_name":"王工-Mac主力","quota_points_used":16.4,"share_of_used_percent":21.03},{"id":"zhou-win-laptop","display_name":"周工-Win笔记本","member_name":"周工-Win笔记本","quota_points_used":6.6,"share_of_used_percent":8.46}]}</script>
+<script>
+(() => {
+'use strict';
+
+const get = (id) => document.getElementById(id);
+const records = (items) => Array.isArray(items)
+  ? items.filter((item) => item && typeof item === "object") : [];
+const number = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+const percent = (value) => value == null ? "—" : value.toFixed(1) + "%";
+const points = (value) => value == null ? "—" : "+" + value.toFixed(2) + "%";
+const bounded = (value) => Math.max(0, Math.min(100, value));
+const palette = [
+  "var(--cqm-series-a)", "var(--cqm-series-b)", "var(--cqm-series-c)",
+  "#23869d", "#bb5480", "#776ab2", "#52823f", "#797452"
+];
+const deviceColor = (index) => palette[index % palette.length];
+const element = (tag, value, className) => {
+  const node = document.createElement(tag);
+  if (value != null) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+};
+const key = (color) => {
+  const node = element("span", null, "cqm-key");
+  node.style.background = color;
+  node.setAttribute("aria-hidden", "true");
+  return node;
+};
+const label = (name, color) => {
+  const node = element("span", null, "cqm-labeled-key");
+  node.append(key(color), element("span", name));
+  return node;
+};
+const memberName = (member) => String(member.member_name || member.display_name || member.id || "未命名成员");
+const residualName = "未监控残差 · Web / 手机 App";
+
+function quotaParts(summary) {
+  const account = summary.account || {};
+  const used = number(account.secondary_used_percent);
+  const residual = number(account.residual_quota_points);
+  const parts = records(summary.devices).map((device, index) => ({
+    name: memberName(device), color: deviceColor(index),
+    points: number(device.quota_points_used), share: number(device.share_of_used_percent)
+  }));
+  if (residual !== null) {
+    parts.push({
+      name: residualName, color: "var(--cqm-residual)", points: residual,
+      share: number(account.residual_share_of_used_percent)
+    });
+  }
+  const attributed = parts.reduce((sum, part) => sum + Math.max(0, part.points || 0), 0);
+  const unattributed = used === null ? 0 : bounded(used) - attributed;
+  if (unattributed > 0.05) {
+    parts.push({
+      name: "待归因额度", color: "var(--cqm-unknown)", points: unattributed, share: null
+    });
+  }
+  const total = parts.reduce((sum, part) => sum + Math.max(0, part.points || 0), 0);
+  for (const part of parts) {
+    if (part.share === null && used > 0 && part.points !== null) {
+      part.share = part.points / used * 100;
+    }
+    part.width = total > 0 && used !== null ? Math.max(0, part.points || 0) / total * bounded(used) : 0;
+  }
+  return {used, parts, residual, total};
+}
+
+function drawBar(target, segments, description) {
+  target.replaceChildren();
+  target.setAttribute("role", "img");
+  target.setAttribute("aria-label", description);
+  for (const segment of segments.filter((item) => item.width > 0)) {
+    const piece = element("span");
+    piece.style.width = bounded(segment.width) + "%";
+    piece.style.background = segment.color;
+    piece.title = segment.name + " · " + percent(segment.points);
+    target.append(piece);
+  }
+}
+
+function weeklyBar(target, attribution) {
+  const remaining = attribution.used === null ? null : 100 - bounded(attribution.used);
+  const segments = attribution.parts.concat({
+    name: "剩余额度", points: remaining, width: remaining || 0, color: "var(--cqm-remaining)"
+  });
+  const description = attribution.used === null ? "周额度数据缺失" : segments
+    .filter((segment) => segment.points !== null)
+    .map((segment) => segment.name + " " + percent(segment.points)).join("，");
+  drawBar(target, segments, description);
+}
+const defaultMemberLimit = (account) => number(account?.member_limit_percent) ?? 25;
+const limitText = (value) => Number(value.toFixed(1)) + "%";
+const memberStates = {
+  exceeded: {label: "超限", icon: "🔴"},
+  approaching: {label: "逼近红线", icon: "🟠"},
+  pace: {label: "节奏预警", icon: "🟡"},
+  ok: {label: "安全", icon: "🟢"},
+  unknown: {label: "待同步", icon: "⚪"}
+};
+
+function getMemberHeat(usedPct, limitPct) {
+  const ratio = Math.max(0, usedPct / Math.max(1, limitPct));
+  if (ratio >= 1) return {
+    hue: "#b91c1c",
+    gradient: "linear-gradient(90deg, #f97316 0%, #ef4444 50%, #b91c1c 100%)"
+  };
+
+  const stops = [
+    [0, "#0d9488"], [0.24, "#10b981"], [0.45, "#14b8a6"], [0.59, "#eab308"],
+    [0.72, "#f59e0b"], [0.86, "#f97316"], [0.99, "#ef4444"], [1, "#ef4444"]
+  ];
+  const index = stops.findIndex(([position]) => position > ratio);
+  const [start, from] = stops[index - 1];
+  const [end, to] = stops[index];
+  const progress = (ratio - start) / (end - start);
+  const rgb = [1, 3, 5].map((offset) => {
+    const a = parseInt(from.slice(offset, offset + 2), 16);
+    const b = parseInt(to.slice(offset, offset + 2), 16);
+    return Math.round(a + (b - a) * progress);
+  });
+  const hue = "rgb(" + rgb.join(", ") + ")";
+  return {hue, gradient: "linear-gradient(90deg, #0d9488 0%, " + hue + " 100%)"};
+}
+
+function memberPlan(member, accountLimit, override, elapsed, remainingDays, accountUsed) {
+  const limit = override ?? number(member.member_limit_percent) ?? accountLimit;
+  const used = number(member.quota_points_used);
+  const inferredProjection = used > 0 && elapsed >= 0.5 && remainingDays !== null && member.window_aligned !== false
+    ? Math.min(100, used * (elapsed + remainingDays) / elapsed) : null;
+  const projected = member.projected_quota_points === undefined ? inferredProjection : number(member.projected_quota_points);
+  const rawStatus = member.limit_status;
+  const hasStatus = ["ok", "approaching", "exceeded"].includes(rawStatus);
+  const remaining = used === null ? null : Math.max(0, limit - used);
+  const pace = used !== null && used < limit && (override === null && typeof member.will_exceed_at_current_pace === "boolean"
+    ? member.will_exceed_at_current_pace : projected !== null && projected >= limit);
+  const status = used === null ? "unknown"
+    : override === null && hasStatus ? rawStatus
+    : used >= limit ? "exceeded" : used >= limit * 0.8 ? "approaching" : "ok";
+  const state = status === "ok" && pace ? "pace" : status;
+  const badge = state === "exceeded" ? "超限 +" + percent(Math.max(0, used - limit)) : memberStates[state].label;
+  return {
+    member, used, limit, projected, state, badge,
+    share: number(member.share_of_used_percent) ?? (used !== null && accountUsed > 0 ? used / accountUsed * 100 : null),
+    remaining: override === null ? number(member.quota_remaining_to_limit) ?? remaining : remaining,
+    daily: (override === null ? number(member.daily_budget_to_limit) : null)
+      ?? (remaining !== null && remainingDays > 0 ? remaining / remainingDays : null),
+    pace
+  };
+}
+
+function memberTrack(plan, maxUsed) {
+  const trackMax = Math.max(35, plan.limit * 1.4, maxUsed + 4);
+  const track = element("div", null, "cqm-member-track");
+  track.style.setProperty("--cqm-red-position", plan.limit / trackMax * 100 + "%");
+  const rail = element("div", null, "cqm-member-rail");
+  const fill = element("div", null, "cqm-member-fill");
+  fill.style.width = bounded((plan.used ?? 0) / trackMax * 100) + "%";
+  fill.style.background = getMemberHeat(plan.used ?? 0, plan.limit).gradient;
+  rail.append(fill);
+  const marker = element("span", null, "cqm-red-marker");
+  marker.setAttribute("data-member-red-line", "");
+  const caption = element("span", limitText(plan.limit) + " 红线", "cqm-red-label");
+  track.append(rail, marker, caption);
+  track.setAttribute("role", "img");
+  track.setAttribute("aria-label", "占总周额度 " + percent(plan.used) + "，" + limitText(plan.limit) + " 警告线");
+  return track;
+}
+
+function memberBadge(plan) {
+  const badge = element("span", plan.badge, "cqm-badge cqm-member-badge");
+  badge.dataset.memberStatus = plan.state;
+  return badge;
+}
+
+
+function renderPreview(summary) {
+  const attribution = quotaParts(summary);
+  get("preview-source").textContent = summary.is_demo ? "示例数据" : "汇总数据";
+  get("preview-percent").textContent = percent(attribution.used);
+  weeklyBar(get("preview-bar"), attribution);
+  const entries = attribution.parts.map((part) => {
+    const entry = element("div", null, "cqm-legend-row");
+    const amount = part.points == null ? "—" : percent(part.points) + " 占总量";
+    entry.append(label(part.name, part.color), element("strong", amount));
+    return entry;
+  });
+  entries.push(element("small", "成员红线 " + limitText(defaultMemberLimit(summary.account))
+    + (attribution.used === null ? "" : " · 剩余额度 " + percent(100 - bounded(attribution.used)))));
+  get("preview-legend").replaceChildren(...entries);
+  get("preview-note").textContent = attribution.residual === null
+    ? "未监控残差待单机独跑校准"
+    : "Web / 手机 App 残差估算 " + attribution.residual.toFixed(2) + " 账号百分点";
+}
+
+const simSamples = [[27.4, "林工-Win台式机"], [22.6, "陈工-Win工作站"],
+  [16.4, "王工-Mac主力"], [6.6, "周工-Win笔记本"]];
+const simInputs = simSamples.map(([used, name], index) => {
+  const host = element("article", null, "cqm-sim-member");
+  const heading = element("label", null, "cqm-slider");
+  const input = element("input");
+  input.id = "sim-used-" + index;
+  input.type = "range";
+  input.min = "0";
+  input.max = "100";
+  input.step = "0.1";
+  input.value = String(used);
+  const output = element("output");
+  output.setAttribute("for", input.id);
+  heading.append(element("span", name), input, output);
+  const graph = element("div");
+  const note = element("p", null, "cqm-sim-member-note");
+  host.append(heading, graph, note);
+  get("sim-members").append(host);
+  return {input, output, graph, note, host};
+});
+function updateSimulator() {
+  const limit = get("sim-limit").valueAsNumber;
+  const maxUsed = Math.max(...simInputs.map(({input}) => input.valueAsNumber));
+  get("sim-limit-value").value = limitText(limit);
+  const counts = {exceeded: 0, approaching: 0, pace: 0, ok: 0};
+  for (const {input, output, graph, note, host} of simInputs) {
+    const plan = memberPlan({quota_points_used: input.valueAsNumber}, limit, limit, 4.5, 2.5, null);
+    output.value = percent(plan.used);
+    host.dataset.memberStatus = plan.state;
+    graph.replaceChildren(memberTrack(plan, maxUsed));
+    const pace = plan.state === "pace" ? "预计达 " + percent(plan.projected)
+      : plan.state === "exceeded" ? "" : "日均可用 " + percent(plan.daily) + "/天";
+    note.replaceChildren(memberBadge(plan), element("span", pace));
+    counts[plan.state]++;
+  }
+  get("sim-note").textContent = counts.exceeded + " 超限 · " + counts.approaching + " 逼近 · "
+    + counts.pace + " 节奏预警 · " + counts.ok + " 安全";
+}
+
+const tabs = Array.from(document.querySelectorAll("[data-os]"));
+function activateTab(selected, focus) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    get(tab.getAttribute("aria-controls")).hidden = !active;
+  }
+  get("copy-status").textContent = "";
+  if (focus) selected.focus();
+}
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => activateTab(tab, false));
+  tab.addEventListener("keydown", (event) => {
+    let next;
+    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+    else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    activateTab(tabs[next], true);
+  });
+});
+
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const command = button.closest(".cqm-codebox").querySelector("code");
+    const status = get("copy-status");
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      status.textContent = "命令已复制";
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = "已选中命令，可使用系统复制快捷键";
+    }
+  });
+});
+
+document.querySelectorAll(".cqm-slider input").forEach((input) => input.addEventListener("input", updateSimulator));
+renderPreview(JSON.parse(get("cqm-data").textContent));
+updateSimulator();
+
+})();
+</script>
+</body>
+</html>
